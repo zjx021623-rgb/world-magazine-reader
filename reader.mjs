@@ -12,6 +12,9 @@
 
 const CURRENT_DATA_PATH = './data/current.json';
 const ARCHIVES_DATA_PATH = './data/archives.json';
+const BACKGROUND_DATA_PATH = './data/background.json';
+const BACKGROUND_ID_RE = /^bg-[a-z0-9][a-z0-9-]{0,60}$/;
+const BACKGROUND_LABEL = '背景阅读 · 非今日';
 const MEDIA_MAP_PATH = './data/media-map.json';
 const PREVIEW_META_PATH = './data/preview-meta.json';
 const PRIVATE_TRIAL_LABEL = '私有试读 · 未发布';
@@ -28,12 +31,12 @@ const STORAGE_KEYS = {
 };
 
 const CATEGORIES = [
-  { key: 'world', label: '国际地缘' },
-  { key: 'tech', label: '科技 AI' },
-  { key: 'business', label: '商业经贸' },
-  { key: 'design', label: '城市设计' },
-  { key: 'science', label: '奇闻科学' },
-  { key: 'games', label: '游戏娱乐' },
+  { key: 'world', label: '国际地缘', scope: '国际关系与宏观趋势' },
+  { key: 'tech', label: '科技 AI', scope: '技术进展与人工智能' },
+  { key: 'business', label: '商业经贸', scope: '商业观察与全球经济' },
+  { key: 'design', label: '城市设计', scope: '城市文化与设计美学' },
+  { key: 'science', label: '奇闻科学', scope: '科学发现与世界冷知识' },
+  { key: 'games', label: '游戏娱乐', scope: '游戏、影视与娱乐' },
 ];
 
 const CATEGORY_MAP = new Map([
@@ -58,6 +61,10 @@ const state = {
   archives: null,
   archivesLoading: false,
   archivesError: null,
+  backgroundState: 'idle',
+  backgroundItems: new Map(),
+  backgroundReviewedAt: '',
+  backgroundOrigin: null,
 
   mediaMapState: 'idle', // 'idle' | 'loading' | 'ready' | 'error'
   mediaMapByKey: new Map(),
@@ -66,7 +73,6 @@ const state = {
   route: { view: 'tab', tab: 'today', issueId: null, articleId: null },
   lastTab: 'today',
   scrollPositions: new Map(),
-  expandedCategories: new Set(),
   tocOpen: false,
 
   readIds: loadReadSet(),
@@ -284,7 +290,8 @@ function persistReadSet() {
 function loadSavedList() {
   const arr = safeReadStorage(STORAGE_KEYS.saved, []);
   if (!Array.isArray(arr)) return [];
-  return arr.filter((item) => item && typeof item.articleId === 'string' && typeof item.title === 'string');
+  return arr.filter((item) => item && typeof item.articleId === 'string' && typeof item.title === 'string' &&
+    (item.kind !== 'background' || (BACKGROUND_ID_RE.test(item.articleId) && item.key === backgroundKey(item.articleId))));
 }
 
 function persistSavedList() {
@@ -364,6 +371,104 @@ async function fetchDataResponseStrict(path) {
 
 async function fetchJsonStrict(path) {
   return (await fetchDataResponseStrict(path)).json();
+}
+
+// Build verifies independent receipt and exact bytes; this optional reader gate
+// defensively rejects malformed sidecar data, not an authentication mechanism.
+function validateBackground(data, currentIssue) {
+  const exact = (v, keys) => v && typeof v === 'object' && !Array.isArray(v) &&
+    Object.keys(v).length === keys.length && keys.every((k) => Object.hasOwn(v,k));
+  const validId = (v) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(v);
+  const text = (v) => typeof v === 'string' && /\S/.test(v);
+  const fullTime = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(v) &&
+    Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v.replace('Z','.000Z') && v.slice(0,4) !== '0000';
+  const civil = (v) => {
+    if (fullTime(v)) return true;
+    if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v)) return false;
+    const [y,m,d] = v.split('-').map(Number);
+    const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+    return y >= 1 && m >= 1 && m <= 12 && d >= 1 && d <= [31,leap?29:28,31,30,31,30,31,31,30,31,30,31][m-1];
+  };
+  const notAfter = (v, limit) => v.length === 10 ? v <= limit.slice(0,10) : v <= limit;
+  const fail = () => { throw new Error('背景阅读数据无效'); };
+  if (!currentIssue || !['published','draft'].includes(currentIssue.status) || !civil(currentIssue.date) || currentIssue.date.length !== 10 ||
+      !exact(data,['schemaVersion','kind','revision','reviewedAt','items']) ||
+      data.schemaVersion !== 1 || data.kind !== 'background' ||
+      !Number.isSafeInteger(data.revision) || data.revision < 1 || !fullTime(data.reviewedAt) ||
+      !Array.isArray(data.items) || data.items.length < 1 || data.items.length > 12) fail();
+  const currentIds = new Set(currentIssue.articles.map((a) => a.id));
+  const map = new Map();
+  for (const item of data.items) {
+    const a = item?.article;
+    const originalDay = civil(item?.originalEventAt) ? (item.originalEventAt.length === 10 ? item.originalEventAt :
+      new Date(Date.parse(item.originalEventAt)+8*3600000).toISOString().slice(0,10)) : '';
+    if (!exact(item,['kind','originalEventAt','article']) || !['historical','evergreen'].includes(item.kind) ||
+        !civil(item.originalEventAt) || (item.kind === 'historical' && (!civil(originalDay) || originalDay.length !== 10 || originalDay >= currentIssue.date)) ||
+        !exact(a,['id','category','title','summary','eventAt','publishedAt','region','significance','sections','claims','sources','media','readingMinutes','verificationStatus']) ||
+        !validId(a.id) || !BACKGROUND_ID_RE.test(a.id) || map.has(a.id) || currentIds.has(a.id) ||
+        !CATEGORIES.some((c) => c.key === a.category) || a.eventAt !== item.originalEventAt ||
+        !fullTime(a.publishedAt) || a.publishedAt > data.reviewedAt || !notAfter(a.eventAt,a.publishedAt) ||
+        !['title','summary','region','significance'].every((k) => text(a[k])) ||
+        a.verificationStatus !== 'verified' || !Number.isSafeInteger(a.readingMinutes) || a.readingMinutes < 1 ||
+        !exact(a.media,['kind']) || a.media.kind !== 'none' ||
+        !Array.isArray(a.sections) || !a.sections.length ||
+        !a.sections.every((x) => exact(x,['heading','text']) && text(x.heading) && text(x.text)) ||
+        !Array.isArray(a.sources) || !a.sources.length || !Array.isArray(a.claims) || !a.claims.length) fail();
+    const ids = new Set(), urls = new Set(), claimIds = new Set();
+    for (const source of a.sources) {
+      if (!exact(source,['id','canonicalUrl','publisher','title','publishedAt','retrievedAt','type','evidenceExcerpt','sourceStatus']) ||
+          !validId(source.id) || ids.has(source.id) || !isValidHttpsUrl(source.canonicalUrl) ||
+          !['publisher','title','evidenceExcerpt'].every((k) => text(source[k])) ||
+          !['primary','secondary'].includes(source.type) || source.sourceStatus !== 'checked' ||
+          !civil(source.publishedAt) || !fullTime(source.retrievedAt) || source.retrievedAt > a.publishedAt ||
+          !notAfter(source.publishedAt,source.retrievedAt)) fail();
+      const u = new URL(source.canonicalUrl), labels = u.hostname.split('.'), tld = labels.at(-1);
+      u.hash = '';
+      if (u.hostname.length > 253 || labels.length < 2 ||
+          !labels.every((l) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) ||
+          !/^[a-z]{2,}$/.test(tld) || ['local','localhost','test','example','invalid'].includes(tld) ||
+          /(^|\.)example\.(com|net|org)$/.test(u.hostname) || urls.has(u.href)) fail();
+      ids.add(source.id); urls.add(u.href);
+    }
+    for (const claim of a.claims) {
+      if (!exact(claim,['id','text','sourceIds','kind','verification']) || !validId(claim.id) ||
+          claimIds.has(claim.id) || !text(claim.text) || !['fact','analysis','uncertain'].includes(claim.kind) ||
+          claim.verification !== 'verified' || !Array.isArray(claim.sourceIds) || !claim.sourceIds.length ||
+          new Set(claim.sourceIds).size !== claim.sourceIds.length || !claim.sourceIds.every((id) => ids.has(id))) fail();
+      claimIds.add(claim.id);
+    }
+    map.set(a.id,item);
+  }
+  return map;
+}
+
+async function loadBackgroundIfNeeded() {
+  if (!state.currentIssue) return;
+  if (!['published','draft'].includes(state.currentIssue.status)) {
+    state.backgroundItems = new Map();
+    state.backgroundReviewedAt = '';
+    state.backgroundState = 'unavailable';
+    return;
+  }
+  if (state.backgroundState !== 'idle') return;
+  state.backgroundState = 'loading';
+  try {
+    // Fixed same-origin file only. Never pass this path to loadIssueByPath.
+    const res = await fetch(BACKGROUND_DATA_PATH,{credentials:'same-origin',redirect:'error'});
+    if (!res.ok || Number(res.headers.get('content-length') || 0) > 1024*1024) throw new Error('Background unavailable');
+    const bytes = await res.arrayBuffer();
+    if (bytes.byteLength > 1024*1024) throw new Error('Background too large');
+    const raw = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    state.backgroundItems = validateBackground(raw,state.currentIssue);
+    state.backgroundReviewedAt = raw.reviewedAt;
+    state.backgroundState = 'ready';
+  } catch {
+    state.backgroundItems = new Map();
+    state.backgroundReviewedAt = '';
+    state.backgroundState = 'unavailable';
+  }
+  if (state.route.view === 'background' || (state.route.view === 'tab' &&
+      (state.route.tab === 'saved' || categoryForTab(state.route.tab)))) render(false);
 }
 
 async function verifyPrivateTrial(issue, rawBytes) {
@@ -487,12 +592,12 @@ function toggleRead(issue, article) {
 }
 
 function isSaved(issueId, articleId) {
-  return state.savedItems.some((x) => x.issueId === issueId && x.articleId === articleId);
+  return state.savedItems.some((x) => x.kind !== 'background' && x.issueId === issueId && x.articleId === articleId);
 }
 
 function toggleSaved(issue, article, issuePath) {
   const idx = state.savedItems.findIndex(
-    (x) => x.issueId === issue.id && x.articleId === article.id
+    (x) => x.kind !== 'background' && x.issueId === issue.id && x.articleId === article.id
   );
   if (idx >= 0) {
     state.savedItems.splice(idx, 1);
@@ -510,6 +615,38 @@ function toggleSaved(issue, article, issuePath) {
       readingMinutes: typeof article.readingMinutes === 'number' ? article.readingMinutes : null,
       savedAt: new Date().toISOString(),
     });
+    announce(`已收藏：${article.title}`);
+  }
+  persistSavedList();
+}
+
+function backgroundKey(id) {
+  return `background:${id}`;
+}
+
+function isBackgroundSaved(id) {
+  return state.savedItems.some((x) => x.kind === 'background' && x.key === backgroundKey(id));
+}
+
+function toggleBackgroundRead(item) {
+  const key = backgroundKey(item.article.id);
+  const next = !state.readIds.has(key);
+  if (next) state.readIds.add(key);
+  else state.readIds.delete(key);
+  persistReadSet();
+  announce(next ? `已标为已读：${item.article.title}` : `已取消已读：${item.article.title}`);
+}
+
+function toggleBackgroundSaved(item) {
+  const article = item.article;
+  const key = backgroundKey(article.id);
+  if (isBackgroundSaved(article.id)) {
+    state.savedItems = state.savedItems.filter((x) => !(x.kind === 'background' && x.key === key));
+    announce(`已取消收藏：${article.title}`);
+  } else {
+    state.savedItems.unshift({kind:'background', key, articleId:article.id,
+      title:article.title, category:article.category, originalEventAt:item.originalEventAt,
+      readingMinutes:article.readingMinutes, savedAt:new Date().toISOString()});
     announce(`已收藏：${article.title}`);
   }
   persistSavedList();
@@ -833,23 +970,26 @@ function extractDeepInsight(art) {
 /* ── Topbar & Tabbar Updates ── */
 
 function updateChrome() {
-  const isDetail = state.route.view === 'article';
+  const isBackground = state.route.view === 'background';
+  const isDetail = state.route.view === 'article' || isBackground;
   dom.topbar.classList.toggle('is-detail', isDetail);
-  dom.topbarBack.hidden = !isDetail;
+  const category = categoryForTab(state.route.tab);
+  dom.topbarBack.hidden = !isDetail && !category;
   dom.tabbar.hidden = isDetail;
 
-  const isViewingArchive = state.activeIssuePath !== CURRENT_DATA_PATH && Boolean(state.activeIssue);
+  const isViewingArchive = !isBackground && state.activeIssuePath !== CURRENT_DATA_PATH && Boolean(state.activeIssue);
   dom.archiveStrip.hidden = !isViewingArchive;
   if (isViewingArchive) {
     dom.archiveStripText.textContent = `往期 · ${formatDateLabel(state.activeIssue.date)}`;
   }
 
-  if (isDetail && state.activeIssue) {
-    const art = state.activeIssue.articles.find((a) => a.id === state.route.articleId);
-    dom.topbarBrand.textContent = art ? categoryLabel(art.category) : '文章详情';
+  if (isDetail) {
+    const art = isBackground ? state.backgroundItems.get(state.route.articleId)?.article :
+      state.activeIssue?.articles.find((a) => a.id === state.route.articleId);
+    dom.topbarBrand.textContent = isBackground ? '背景阅读' : art ? categoryLabel(art.category) : '文章详情';
     if (art) {
-      const read = isRead(state.activeIssue, art.id);
-      const saved = isSaved(state.activeIssue.id, art.id);
+      const read = isBackground ? state.readIds.has(backgroundKey(art.id)) : isRead(state.activeIssue, art.id);
+      const saved = isBackground ? isBackgroundSaved(art.id) : isSaved(state.activeIssue.id, art.id);
       dom.topbarReadBtn.hidden = false;
       dom.topbarSaveBtn.hidden = false;
       dom.topbarReadBtn.classList.toggle('is-active', read);
@@ -869,10 +1009,11 @@ function updateChrome() {
     dom.topbarReadBtn.hidden = true;
     dom.topbarSaveBtn.hidden = true;
     const titles = { today: '今日', archives: '往期', saved: '收藏' };
-    dom.topbarBrand.textContent = titles[state.route.tab] || '今日';
+    dom.topbarBrand.textContent = category?.label || titles[state.route.tab] || '今日';
   }
 
-  const activeTab = isDetail ? state.lastTab : state.route.tab;
+  const routeTab = isDetail ? state.lastTab : state.route.tab;
+  const activeTab = categoryForTab(routeTab) ? 'today' : routeTab;
   for (const btn of dom.tabButtons) {
     const isActive = btn.dataset.tab === activeTab;
     btn.classList.toggle('is-active', isActive);
@@ -897,12 +1038,19 @@ function restoreScrollForTab(tab) {
   requestAnimationFrame(() => window.scrollTo(0, y));
 }
 
+function categoryForTab(tab) {
+  if (!tab.startsWith('category/')) return undefined;
+  return CATEGORIES.find((category) => category.key === tab.slice('category/'.length));
+}
+
 function parseHash() {
   const raw = (window.location.hash || '').replace(/^#/, '');
   if (!raw || raw === 'today') return { view: 'tab', tab: 'today', issueId: null, articleId: null };
-  if (raw === 'archives' || raw === 'saved') {
+  if (raw === 'archives' || raw === 'saved' || categoryForTab(raw)) {
     return { view: 'tab', tab: raw, issueId: null, articleId: null };
   }
+  const bg = /^background\/(bg-[a-z0-9][a-z0-9-]{0,60})$/.exec(raw);
+  if (bg) return {view:'background',tab:state.lastTab,articleId:bg[1]};
   const m = /^article\/([^/]+)\/(.+)$/.exec(raw);
   if (m) {
     try {
@@ -939,6 +1087,7 @@ function navigateToTab(tab) {
   }
   render(true);
   restoreScrollForTab(tab);
+  if (categoryForTab(tab)) dom.main.focus({ preventScroll: true });
 }
 
 function openArticle(issue, articleId) {
@@ -957,6 +1106,30 @@ function openArticle(issue, articleId) {
   render(true);
   window.scrollTo(0, 0);
   dom.main.focus({ preventScroll: true });
+}
+
+function openBackground(id) {
+  if (!BACKGROUND_ID_RE.test(id)) return;
+  saveCurrentScroll();
+  state.tocOpen = false;
+  state.backgroundOrigin = {id,tab:state.lastTab};
+  state.route = {view:'background',tab:state.lastTab,articleId:id};
+  const targetHash = `#background/${id}`;
+  if (window.location.hash !== targetHash) window.location.hash = targetHash;
+  render(true);
+  window.scrollTo(0,0);
+  dom.main.focus({preventScroll:true});
+}
+
+function goBackFromBackground() {
+  const origin = state.backgroundOrigin;
+  if (origin?.id === state.route.articleId && window.location.hash === `#background/${origin.id}` && window.history.length > 1) {
+    window.history.back();
+    return;
+  }
+  const item = state.backgroundItems.get(state.route.articleId);
+  state.backgroundOrigin = null;
+  navigateToTab(item ? `category/${item.article.category}` : 'today');
 }
 
 function goBackFromArticle() {
@@ -996,7 +1169,6 @@ async function loadIssueByPath(path, { setAsCurrent = false } = {}) {
     }
     state.loadingIssue = false;
     state.issueError = null;
-    state.expandedCategories.clear();
     render(true);
     if (issueHasEligibleMedia(issue)) {
       loadMediaMapIfNeeded(issue);
@@ -1140,28 +1312,29 @@ function buildIssueCover(issue, highlights, coverMedia) {
 
 /* ── Today View (Anti-duplication HIG digest) ── */
 
+function buildRowSignificance(article) {
+  return article.significance ? el('span', { className: 'category-significance' }, [
+    el('span', { className: 'significance-label', textContent: '为何重要：' }),
+    el('span', { textContent: article.significance }),
+  ]) : null;
+}
+
 function renderTodayView(issue) {
+  const isArchive = state.activeIssuePath !== CURRENT_DATA_PATH;
   const eyebrowParts = [formatDateLabel(issue.date)];
   const totalRt = formatReadingTime(issue.readingMinutes);
   if (totalRt) eyebrowParts.push(totalRt);
 
   const nodes = [
-    buildLargeHeader('今日', {
+    buildLargeHeader(isArchive ? '往期刊期' : '今日', {
       eyebrow: eyebrowParts.join(' · '),
       status: issueDisplayStatus(issue),
     }),
   ];
 
-  if (issue.articles.length === 0) {
-    nodes.push(buildStateCard('本期暂无内容', '当前刊期为空刊。'));
-    nodes.push(buildFooter(issue));
-    return nodes;
-  }
-
   const nonDeepArticles = issue.articles.filter((a) => a.category !== 'deep');
   const deepArticles = issue.articles.filter((a) => a.category === 'deep');
   const highlights = nonDeepArticles.slice(0, 3);
-  const highlightIndex = new Map(highlights.map((a, idx) => [a.id, idx + 1]));
 
   // Deduplicate and cap home images at MAX_HOME_IMAGES (5).
   // Prefer licensed media over generated media for the cover.
@@ -1187,7 +1360,7 @@ function renderTodayView(issue) {
     nodes.push(
       el('section', { className: 'group-section', 'aria-labelledby': 'highlights-heading' }, [
         el('div', { className: 'group-header' }, [
-          el('h2', { id: 'highlights-heading', className: 'group-title', textContent: '今日精选' }),
+          el('h2', { id: 'highlights-heading', className: 'group-title', textContent: isArchive ? '本期精选' : '今日精选' }),
           el('span', { className: 'group-count', textContent: `${highlights.length}` }),
         ]),
         el(
@@ -1211,7 +1384,7 @@ function renderTodayView(issue) {
                 });
               }
             }
-            return el('div', { className: 'list-row is-numbered' }, [
+            return el('div', { className: `list-row is-numbered${idx === 0 ? ' is-editorial-lead' : ''}` }, [
               el(
                 'button',
                 {
@@ -1225,6 +1398,7 @@ function renderTodayView(issue) {
                     thumbFig,
                     el('span', { className: 'row-title', textContent: art.title }),
                     art.summary ? el('span', { className: 'row-summary', textContent: art.summary }) : null,
+                    buildRowSignificance(art),
                     el('span', {
                       className: 'row-meta',
                       textContent: read ? `${meta} · 已读` : meta,
@@ -1240,122 +1414,7 @@ function renderTodayView(issue) {
     );
   }
 
-  // 2. 六栏目录（真实计数；已精选条目仅给简短指引，不重复堆标题/摘要；第2篇起默认折叠）
-  const grouped = new Map(CATEGORIES.map((c) => [c.key, []]));
-  for (const art of nonDeepArticles) {
-    const key = grouped.has(art.category) ? art.category : 'world';
-    grouped.get(key).push(art);
-  }
-
-function renderCategoryRow(issue, art, highlightIndex, isExtra = false) {
-  const read = isRead(issue, art.id);
-  const rowClass = isExtra ? 'list-row collapsible-wrap' : 'list-row';
-  if (highlightIndex.has(art.id)) {
-    const slot = String(highlightIndex.get(art.id)).padStart(2, '0');
-    return el('div', { className: rowClass }, [
-      el(
-        'button',
-        {
-          type: 'button',
-          className: `row-button${read ? ' is-read' : ''}`,
-          onClick: () => openArticle(issue, art.id),
-        },
-        [
-          el('span', { className: 'row-main' }, [
-            el('span', {
-              className: 'row-pointer-text',
-              textContent: `已在「今日精选 ${slot}」呈现 · ${art.title}`,
-            }),
-            read ? el('span', { className: 'row-meta', textContent: '已读' }) : null,
-          ]),
-          makeChevronIcon(),
-        ]
-      ),
-    ]);
-  }
-
-  const meta = [art.region, formatReadingTime(art.readingMinutes), read ? '已读' : '']
-    .filter(Boolean)
-    .join(' · ');
-
-  return el('div', { className: rowClass }, [
-    el(
-      'button',
-      {
-        type: 'button',
-        className: `row-button is-top-align${read ? ' is-read' : ''}`,
-        onClick: () => openArticle(issue, art.id),
-      },
-      [
-        el('span', { className: 'row-main' }, [
-          el('span', { className: 'row-title', textContent: art.title }),
-          art.summary ? el('span', { className: 'row-summary', textContent: art.summary }) : null,
-          meta ? el('span', { className: 'row-meta', textContent: meta }) : null,
-        ]),
-        makeChevronIcon(),
-      ]
-    ),
-  ]);
-}
-
-  for (const cat of CATEGORIES) {
-    const list = grouped.get(cat.key) || [];
-    const groupRows = [];
-
-    if (list.length === 0) {
-      groupRows.push(
-        el('div', { className: 'list-row' }, [
-          el('div', { className: 'row-empty-text', textContent: '本期暂无更新' }),
-        ])
-      );
-    } else {
-      const primary = list[0];
-      const rest = list.slice(1);
-      const isExpanded = state.expandedCategories.has(cat.key);
-
-      groupRows.push(renderCategoryRow(issue, primary, highlightIndex, false));
-
-      if (rest.length > 0) {
-        if (isExpanded) {
-          for (const extra of rest) {
-            groupRows.push(renderCategoryRow(issue, extra, highlightIndex, true));
-          }
-        }
-
-        groupRows.push(
-          el('div', { className: 'list-row' }, [
-            el(
-              'button',
-              {
-                type: 'button',
-                className: 'expand-btn',
-                'aria-expanded': String(isExpanded),
-                onClick: () => {
-                  if (isExpanded) state.expandedCategories.delete(cat.key);
-                  else state.expandedCategories.add(cat.key);
-                  render(false);
-                },
-              },
-              [
-                el('span', { textContent: isExpanded ? '收起' : `展开剩余 ${rest.length} 篇` }),
-                makeDownChevronIcon(),
-              ]
-            ),
-          ])
-        );
-      }
-    }
-
-    nodes.push(
-      el('section', { className: 'group-section', 'aria-label': cat.label }, [
-        el('div', { className: 'group-header' }, [
-          el('h2', { className: 'group-title', textContent: cat.label }),
-          el('span', { className: 'group-count', textContent: `${list.length}` }),
-        ]),
-        el('div', { className: 'inset-group' }, groupRows),
-      ])
-    );
-  }
+  nodes.push(renderCategoryDirectory(issue));
 
   // 3. 独立可选深读入口
   if (deepArticles.length > 0) {
@@ -1405,6 +1464,107 @@ function renderCategoryRow(issue, art, highlightIndex, isExtra = false) {
 
   nodes.push(buildFooter(issue));
   return nodes;
+}
+
+/* ── Category Views ── */
+
+function renderCategoryDirectory(issue, currentKey) {
+  const title = currentKey ? '浏览其他栏目' : '浏览栏目';
+  const period = state.activeIssuePath === CURRENT_DATA_PATH ? '本期' : '该期';
+  return el('section', { className: 'group-section', 'aria-labelledby': 'category-directory-heading' }, [
+    el('div', { className: 'group-header' }, [
+      el('h2', { className: 'group-title', id: 'category-directory-heading', textContent: title }),
+    ]),
+    el('div', { className: 'category-grid inset-group' }, CATEGORIES
+      .filter(({ key }) => key !== currentKey)
+      .map(({ key, label, scope }) => {
+        const count = issue.articles.filter((article) => article.category === key).length;
+        return el('button', {
+          type: 'button',
+          className: 'category-card',
+          onClick: () => navigateToTab(`category/${key}`),
+        }, [
+          el('span', { className: 'row-main' }, [
+            el('span', { className: 'row-title', textContent: label }),
+            el('span', { className: 'category-scope', textContent: scope }),
+          ]),
+          el('span', { className: 'row-meta category-status', textContent: count ? `${period} ${count} 篇` : `${period}暂无更新` }),
+          makeChevronIcon(),
+        ]);
+      })),
+  ]);
+}
+
+function renderCategoryView(issue, category) {
+  const articles = issue.articles.filter((article) => article.category === category.key);
+  const period = state.activeIssuePath === CURRENT_DATA_PATH ? '本期' : '往期 · 非今日';
+  const nodes = [
+    buildLargeHeader(category.label, {
+      eyebrow: `${period} · ${formatDateLabel(issue.date)}`,
+      status: issueDisplayStatus(issue),
+      subtitle: category.scope,
+    }),
+  ];
+
+  if (articles.length === 0) {
+    const current = state.activeIssuePath === CURRENT_DATA_PATH;
+    if (current) loadBackgroundIfNeeded();
+    const background = current ? [...state.backgroundItems.values()].filter((item) => item.article.category === category.key).slice(0,2) : [];
+    nodes.push(buildStateCard('本期暂无更新', background.length ? '以下为已审背景阅读，不是今日更新。' : '可以先浏览其他栏目。'));
+    if (background.length) nodes.push(renderBackgroundGroup(background));
+  } else {
+    nodes.push(el('section', { className: 'group-section', 'aria-label': category.label }, [
+      el('div', { className: 'inset-group' }, articles.map((article, idx) => {
+        const read = isRead(issue, article.id);
+        const meta = [article.region, formatReadingTime(article.readingMinutes), read ? '已读' : '']
+          .filter(Boolean).join(' · ');
+        return el('div', { className: `list-row${idx === 0 ? ' is-editorial-lead' : ''}` }, [
+          el('button', {
+            type: 'button',
+            className: `row-button is-top-align${read ? ' is-read' : ''}`,
+            onClick: () => openArticle(issue, article.id),
+          }, [
+            el('span', { className: 'row-main' }, [
+              el('span', { className: 'row-title', textContent: article.title }),
+              article.summary ? el('span', { className: 'row-summary', textContent: article.summary }) : null,
+              buildRowSignificance(article),
+              meta ? el('span', { className: 'row-meta', textContent: meta }) : null,
+            ]),
+            makeChevronIcon(),
+          ]),
+        ]);
+      })),
+    ]));
+  }
+
+  nodes.push(renderCategoryDirectory(issue, category.key), buildFooter(issue));
+  return nodes;
+}
+
+function renderBackgroundGroup(items) {
+  return el('section',{className:'group-section','aria-label':BACKGROUND_LABEL},[
+    el('div',{className:'group-header'},[
+      el('h2',{className:'group-title',textContent:BACKGROUND_LABEL}),
+      el('span',{className:'group-count',textContent:`${items.length} 篇`}),
+    ]),
+    el('div',{className:'inset-group'},items.map((item,idx) => {
+      const art = item.article;
+      const read = state.readIds.has(backgroundKey(art.id));
+      return el('div',{className:`list-row${idx===0?' is-editorial-lead':''}`},[
+        el('button',{type:'button',className:`row-button is-top-align${read?' is-read':''}`,
+          onClick:()=>openBackground(art.id)},[
+          el('span',{className:'row-main'},[
+            el('span',{className:'row-meta',textContent:`${item.kind==='historical'?'历史事件':'常青解读'} · 原事件 ${item.originalEventAt} · 非今日`}),
+            el('span',{className:'row-title',textContent:art.title}),
+            el('span',{className:'row-summary',textContent:art.summary}),
+            buildRowSignificance(art),
+            el('span',{className:'row-meta',textContent:[art.region,formatReadingTime(art.readingMinutes),read?'已读':''].filter(Boolean).join(' · ')}),
+          ]),
+          makeChevronIcon(),
+        ]),
+      ]);
+    })),
+  ]);
 }
 
 /* ── Archives View ── */
@@ -1499,6 +1659,7 @@ function renderArchivesView() {
 /* ── Saved & Settings View ── */
 
 function renderSavedView() {
+  if (state.savedItems.some((item) => item.kind === 'background')) loadBackgroundIfNeeded();
   const nodes = [
     buildLargeHeader('收藏', {
       subtitle: '收藏、已读与阅读偏好均保存在本机。',
@@ -1520,11 +1681,13 @@ function renderSavedView() {
             'div',
             { className: 'inset-group' },
             state.savedItems.map((item) => {
+              const backgroundItem = item.kind === 'background' ? state.backgroundItems.get(item.articleId) : null;
               const meta = [
-                categoryLabel(item.category),
-                item.issueDate ? formatDateLabel(item.issueDate) : '',
+                categoryLabel(backgroundItem?.article.category || item.category),
+                item.kind === 'background' ? `${BACKGROUND_LABEL} · ${backgroundItem ? `原事件 ${backgroundItem.originalEventAt}` : '暂不可用'}` :
+                  item.issueDate ? formatDateLabel(item.issueDate) : '',
                 formatReadingTime(item.readingMinutes),
-                item.issueStatus === 'synthetic' ? '模拟样刊 · 非真实新闻' :
+                item.kind === 'background' ? '' : item.issueStatus === 'synthetic' ? '模拟样刊 · 非真实新闻' :
                   item.issueStatus === 'draft'
                     ? (hasVerifiedTrialForEntry(item.issueId, item.issueRevision, item.issuePath) ? PRIVATE_TRIAL_LABEL : '真实候选 · 待审')
                     : '',
@@ -1538,8 +1701,12 @@ function renderSavedView() {
                     type: 'button',
                     className: 'row-button',
                     onClick: async () => {
+                      if (item.kind === 'background') {
+                        openBackground(item.articleId);
+                        return;
+                      }
                       const cached = state.issueCache.get(item.issueId);
-                      if (cached) {
+                      if (cached && cached.path === item.issuePath && cached.issue.revision === item.issueRevision) {
                         state.activeIssue = cached.issue;
                         state.activeIssuePath = cached.path;
                         openArticle(cached.issue, item.articleId);
@@ -1556,7 +1723,7 @@ function renderSavedView() {
                   },
                   [
                     el('span', { className: 'row-main' }, [
-                      el('span', { className: 'row-title', textContent: item.title }),
+                      el('span', { className: 'row-title', textContent: backgroundItem?.article.title || item.title }),
                       meta ? el('span', { className: 'row-meta', textContent: meta }) : null,
                     ]),
                   ]
@@ -1569,7 +1736,8 @@ function renderSavedView() {
                     'aria-label': `移除收藏：${item.title}`,
                     onClick: () => {
                       state.savedItems = state.savedItems.filter(
-                        (x) => !(x.issueId === item.issueId && x.articleId === item.articleId)
+                        (x) => !(item.kind === 'background' ? x.kind === 'background' && x.key === item.key :
+                          x.kind !== 'background' && x.issueId === item.issueId && x.articleId === item.articleId)
                       );
                       persistSavedList();
                       announce(`已移除收藏：${item.title}`);
@@ -1687,6 +1855,20 @@ function renderArticleView(issue, articleId) {
   const art = issue.articles[index];
   const prev = index > 0 ? issue.articles[index - 1] : null;
   const next = index < issue.articles.length - 1 ? issue.articles[index + 1] : null;
+  return renderArticleDetails(art,{issue,prev,next});
+}
+
+function renderBackgroundView() {
+  loadBackgroundIfNeeded();
+  const item = state.backgroundItems.get(state.route.articleId);
+  if (item) return renderArticleDetails(item.article,{background:item});
+  const loading = state.backgroundState === 'loading' || state.loadingIssue;
+  return buildStateCard(loading?'正在读取背景阅读…':'背景稿件暂不可用',
+    loading?'仅从同源本地数据读取。':'背景稿件尚未提供或无法核验。',
+    [el('button',{type:'button',className:'primary-btn',textContent:'返回',onClick:()=>goBackFromBackground()})]);
+}
+
+function renderArticleDetails(art,{issue=null,background=null,prev=null,next=null}={}) {
   const sections = Array.isArray(art.sections) ? art.sections : [];
   const claims = Array.isArray(art.claims) ? art.claims : [];
   const sources = Array.isArray(art.sources) ? art.sources : [];
@@ -1694,17 +1876,17 @@ function renderArticleView(issue, articleId) {
   const metaParts = [
     art.region || '',
     formatReadingTime(art.readingMinutes),
-    formatLabeledTime('事件', art.eventAt),
-    formatLabeledTime(issue.status === 'draft' ? '本刊定稿' : '发布', art.publishedAt),
+    background ? `原事件 ${background.originalEventAt} · 非今日` : formatLabeledTime('事件', art.eventAt),
+    background ? `背景审阅 ${state.backgroundReviewedAt}` : formatLabeledTime(issue.status === 'draft' ? '本刊定稿' : '发布', art.publishedAt),
   ].filter(Boolean);
 
-  const articleMedia = resolveApprovedMedia(issue, art);
+  const articleMedia = background ? null : resolveApprovedMedia(issue, art);
   const deepInsight = extractDeepInsight(art);
 
   const shell = el('article', { className: 'article-shell' }, [
     el('div', { className: 'article-eyebrow' }, [
       el('span', { className: 'article-cat-label', textContent: categoryLabel(art.category) }),
-      buildStatusPill(issueDisplayStatus(issue)),
+      background ? el('span',{className:'draft-pill',textContent:BACKGROUND_LABEL}) : buildStatusPill(issueDisplayStatus(issue)),
     ]),
     el('h1', { className: 'article-title', textContent: art.title }),
     art.summary ? el('p', { className: 'article-lead', textContent: art.summary }) : null,
@@ -1834,7 +2016,7 @@ function renderArticleView(issue, articleId) {
           ]),
         ]
       : sources.map((src) => {
-          const safeUrl = safeExternalUrlOrNull(src, issue.status);
+          const safeUrl = safeExternalUrlOrNull(src, background ? 'background' : issue.status);
           const meta = [
             src.id || '',
             src.publisher || '',
@@ -1863,7 +2045,7 @@ function renderArticleView(issue, articleId) {
               : el('p', {
                   className: 'source-status-note',
                   textContent:
-                    issue.status === 'synthetic' || src.sourceStatus === 'synthetic'
+                    (!background && issue.status === 'synthetic') || src.sourceStatus === 'synthetic'
                       ? '模拟来源 · 不提供真实外部链接'
                       : '无可用外部链接',
                 }),
@@ -1876,7 +2058,7 @@ function renderArticleView(issue, articleId) {
         el('h2', { className: 'group-title', textContent: '来源依据' }),
         el('span', { className: 'group-count', textContent: `${sources.length}` }),
       ]),
-      issue.status === 'draft'
+      !background && issue.status === 'draft'
         ? el('p', {
             className: 'draft-source-note',
             textContent: issueDisplayStatus(issue) === 'private-trial'
@@ -1888,8 +2070,8 @@ function renderArticleView(issue, articleId) {
     ])
   );
 
-  // Prev / Next navigation
-  nodes.push(
+  // Background is a separate route, never paged through an issue.
+  if (!background) nodes.push(
     el('nav', { className: 'pager-grid', 'aria-label': '切换文章' }, [
       el(
         'button',
@@ -1929,7 +2111,9 @@ function render(animate = false) {
   updateChrome();
 
   let content;
-  if (state.route.view === 'tab' && state.route.tab === 'archives') {
+  if (state.route.view === 'background') {
+    content = renderBackgroundView();
+  } else if (state.route.view === 'tab' && state.route.tab === 'archives') {
     content = renderArchivesView();
   } else if (state.route.view === 'tab' && state.route.tab === 'saved') {
     content = renderSavedView();
@@ -1960,7 +2144,8 @@ function render(animate = false) {
   } else if (state.route.view === 'article') {
     content = renderArticleView(state.activeIssue, state.route.articleId);
   } else {
-    content = renderTodayView(state.activeIssue);
+    const category = categoryForTab(state.route.tab);
+    content = category ? renderCategoryView(state.activeIssue, category) : renderTodayView(state.activeIssue);
   }
 
   replaceChildren(dom.main, content);
@@ -1984,10 +2169,17 @@ function initEvents() {
   });
 
   dom.topbarBack.addEventListener('click', () => {
-    goBackFromArticle();
+    if (state.route.view === 'background') goBackFromBackground();
+    else if (state.route.view === 'article') goBackFromArticle();
+    else if (categoryForTab(state.route.tab)) navigateToTab('today');
   });
 
   dom.topbarReadBtn.addEventListener('click', () => {
+    if (state.route.view === 'background') {
+      const item = state.backgroundItems.get(state.route.articleId);
+      if (item) { toggleBackgroundRead(item); updateChrome(); }
+      return;
+    }
     if (state.route.view !== 'article' || !state.activeIssue) return;
     const art = state.activeIssue.articles.find((a) => a.id === state.route.articleId);
     if (!art) return;
@@ -1996,6 +2188,11 @@ function initEvents() {
   });
 
   dom.topbarSaveBtn.addEventListener('click', () => {
+    if (state.route.view === 'background') {
+      const item = state.backgroundItems.get(state.route.articleId);
+      if (item) { toggleBackgroundSaved(item); updateChrome(); }
+      return;
+    }
     if (state.route.view !== 'article' || !state.activeIssue) return;
     const art = state.activeIssue.articles.find((a) => a.id === state.route.articleId);
     if (!art) return;
@@ -2010,6 +2207,10 @@ function initEvents() {
   for (const btn of dom.tabButtons) {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.tab;
+      if (tab === 'today' && state.activeIssuePath !== CURRENT_DATA_PATH) {
+        returnToToday();
+        return;
+      }
       if (tab === 'archives' && state.archives === null && !state.archivesLoading) {
         loadArchives();
       }
@@ -2021,19 +2222,24 @@ function initEvents() {
 
   window.addEventListener('hashchange', () => {
     const parsed = parseHash();
-    const prevView = state.route.view;
+    const previous = state.route;
+    if (previous.view === 'tab' && parsed.view === 'tab' && previous.tab !== parsed.tab) saveCurrentScroll();
     state.route = parsed;
     if (parsed.view === 'tab') {
+      if (previous.view === 'background') state.backgroundOrigin = null;
       state.lastTab = parsed.tab;
       if (parsed.tab === 'archives' && state.archives === null && !state.archivesLoading) {
         loadArchives();
       }
       render(true);
-      if (prevView === 'article') {
+      if (previous.view === 'article' || previous.view === 'background' || previous.tab !== parsed.tab) {
         restoreScrollForTab(parsed.tab);
       }
+    } else if (parsed.view === 'background') {
+      render(true);
+      window.scrollTo(0,0);
     } else {
-      if (parsed.issueId && state.issueCache.has(parsed.issueId)) {
+      if (parsed.issueId !== state.activeIssue?.id && state.issueCache.has(parsed.issueId)) {
         const cached = state.issueCache.get(parsed.issueId);
         state.activeIssue = cached.issue;
         state.activeIssuePath = cached.path;
