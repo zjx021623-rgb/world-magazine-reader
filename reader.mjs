@@ -30,6 +30,11 @@ const STORAGE_KEYS = {
   prefs: 'wm.p2.prefs.v1',
 };
 
+const READING_POS_KEY = 'wm.v05.readingPosition.v1';
+const MAX_READING_POSITIONS = 24;
+const MAX_SAVED_SCROLL_Y = 200000;
+const MIN_RESUME_SCROLL_Y = 48;
+
 const CATEGORIES = [
   { key: 'world', label: '国际地缘', scope: '国际关系与宏观趋势' },
   { key: 'tech', label: '科技 AI', scope: '技术进展与人工智能' },
@@ -78,6 +83,13 @@ const state = {
   readIds: loadReadSet(),
   savedItems: loadSavedList(),
   prefs: loadPrefs(),
+  readingPositions: loadReadingPositions(),
+  suppressArticleScrollCapture: false,
+  hasUserScrolledArticle: false,
+  activeArticlePosKey: '',
+  lastObservedArticleScrollY: null,
+  articleScrollTimer: null,
+  articleRestoreTimer: null,
 };
 
 const dom = {
@@ -312,6 +324,265 @@ function loadPrefs() {
 function persistPrefs() {
   safeWriteStorage(STORAGE_KEYS.prefs, state.prefs);
   applyPrefs();
+}
+
+/* ── v0.5 Reading Progress & Resume Position Helpers ── */
+
+function articleScope(issuePath) {
+  return issuePath === CURRENT_DATA_PATH ? 'current' : 'archive';
+}
+
+function articlePositionKey(issue, issuePath, articleId) {
+  if (!issue || typeof issue.id !== 'string' || !issue.id || typeof articleId !== 'string' || !articleId) {
+    return '';
+  }
+  const revision = Number.isInteger(issue.revision) ? issue.revision : 'unknown';
+  const status = typeof issue.status === 'string' && issue.status ? issue.status : 'unknown';
+  const scope = articleScope(issuePath);
+  return JSON.stringify([scope, issue.id, revision, status, articleId]);
+}
+
+function normalizeReadingPositionEntry(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const scope = raw.scope;
+  if (scope !== 'current' && scope !== 'archive') return null;
+  if (typeof raw.issueId !== 'string' || !raw.issueId) return null;
+  if (typeof raw.articleId !== 'string' || !raw.articleId) return null;
+  if (typeof raw.status !== 'string' || !raw.status) return null;
+  const revision = Number.isInteger(raw.revision) ? raw.revision : raw.revision === 'unknown' ? 'unknown' : null;
+  if (revision === null) return null;
+  if (typeof raw.scrollY !== 'number' || !Number.isFinite(raw.scrollY)) return null;
+  if (raw.scrollY < 0 || raw.scrollY > MAX_SAVED_SCROLL_Y) return null;
+  if (typeof raw.updatedAt !== 'string' || !Number.isFinite(Date.parse(raw.updatedAt))) return null;
+  return {
+    scope,
+    issueId: raw.issueId,
+    revision,
+    status: raw.status,
+    articleId: raw.articleId,
+    scrollY: Math.round(raw.scrollY),
+    updatedAt: raw.updatedAt,
+  };
+}
+
+function loadReadingPositions() {
+  const map = new Map();
+  const stored = safeReadStorage(READING_POS_KEY, null);
+  if (!stored || typeof stored !== 'object' || stored.schemaVersion !== 1) return map;
+  if (!stored.entries || typeof stored.entries !== 'object' || Array.isArray(stored.entries)) return map;
+  for (const [, rawEntry] of Object.entries(stored.entries)) {
+    const entry = normalizeReadingPositionEntry(rawEntry);
+    if (!entry) continue;
+    const key = JSON.stringify([entry.scope, entry.issueId, entry.revision, entry.status, entry.articleId]);
+    map.set(key, entry);
+  }
+  return map;
+}
+
+function persistReadingPositions() {
+  const sorted = Array.from(state.readingPositions.entries())
+    .sort((a, b) => Date.parse(b[1].updatedAt) - Date.parse(a[1].updatedAt))
+    .slice(0, MAX_READING_POSITIONS);
+  state.readingPositions = new Map(sorted);
+  const entries = {};
+  for (const [k, v] of sorted) entries[k] = v;
+  safeWriteStorage(READING_POS_KEY, { schemaVersion: 1, entries });
+}
+
+function clearArticleScrollTimers() {
+  if (state.articleScrollTimer !== null) {
+    clearTimeout(state.articleScrollTimer);
+    state.articleScrollTimer = null;
+  }
+  if (state.articleRestoreTimer !== null) {
+    clearTimeout(state.articleRestoreTimer);
+    state.articleRestoreTimer = null;
+  }
+}
+
+function computeRegularProgress(issue) {
+  if (!issue || !Array.isArray(issue.articles)) {
+    return { read: 0, total: 0, deepRead: 0, deepTotal: 0 };
+  }
+  const regularIds = new Set();
+  const deepIds = new Set();
+  for (const art of issue.articles) {
+    if (!art || typeof art.id !== 'string' || !art.id) continue;
+    if (art.category === 'deep') deepIds.add(art.id);
+    else regularIds.add(art.id);
+  }
+  let read = 0;
+  for (const id of regularIds) {
+    if (isRead(issue, id)) read += 1;
+  }
+  let deepRead = 0;
+  for (const id of deepIds) {
+    if (isRead(issue, id)) deepRead += 1;
+  }
+  return { read, total: regularIds.size, deepRead, deepTotal: deepIds.size };
+}
+
+function getResumeCandidate(issue, issuePath) {
+  if (!issue || articleScope(issuePath) !== 'current' || !Array.isArray(issue.articles)) return null;
+  const rev = Number.isInteger(issue.revision) ? issue.revision : 'unknown';
+  const status = typeof issue.status === 'string' && issue.status ? issue.status : 'unknown';
+  const byId = new Map();
+  for (const art of issue.articles) {
+    if (art && typeof art.id === 'string' && art.id && !byId.has(art.id)) {
+      byId.set(art.id, art);
+    }
+  }
+  let best = null;
+  let bestTime = -Infinity;
+  for (const entry of state.readingPositions.values()) {
+    if (entry.scope !== 'current') continue;
+    if (entry.issueId !== issue.id) continue;
+    if (entry.revision !== rev) continue;
+    if (entry.status !== status) continue;
+    if (!Number.isFinite(entry.scrollY) || entry.scrollY < MIN_RESUME_SCROLL_Y) continue;
+    const article = byId.get(entry.articleId);
+    if (!article) continue;
+    if (isRead(issue, article.id)) continue;
+    const ts = Date.parse(entry.updatedAt);
+    if (Number.isFinite(ts) && ts > bestTime) {
+      bestTime = ts;
+      best = { article, entry };
+    }
+  }
+  return best;
+}
+
+function clampScrollY(targetY) {
+  if (!Number.isFinite(targetY) || targetY <= 0) return 0;
+  const capped = Math.min(Math.round(targetY), MAX_SAVED_SCROLL_Y);
+  const docHeight = document.documentElement?.scrollHeight;
+  const winHeight = window.innerHeight;
+  if (typeof docHeight === 'number' && Number.isFinite(docHeight) && docHeight > 0 &&
+      typeof winHeight === 'number' && Number.isFinite(winHeight) && winHeight >= 0) {
+    const maxScroll = Math.max(0, docHeight - winHeight);
+    return Math.min(capped, maxScroll);
+  }
+  return capped;
+}
+
+function captureCurrentArticleScroll({ force = false, scrollYOverride = null } = {}) {
+  if (state.route.view !== 'article' || !state.activeIssue) return;
+  if (state.suppressArticleScrollCapture || state.articleRestoreTimer !== null) return;
+  if (!force && !state.hasUserScrolledArticle) return;
+  if (articleScope(state.activeIssuePath) !== 'current') return;
+  const articleId = state.route.articleId;
+  const article = state.activeIssue.articles.find((a) => a.id === articleId);
+  if (!article) return;
+  const key = articlePositionKey(state.activeIssue, state.activeIssuePath, articleId);
+  if (!key || !state.activeArticlePosKey || key !== state.activeArticlePosKey) return;
+  const rawY = typeof scrollYOverride === 'number' && Number.isFinite(scrollYOverride)
+    ? scrollYOverride
+    : window.scrollY;
+  if (typeof rawY !== 'number' || !Number.isFinite(rawY)) return;
+  const y = Math.max(0, Math.min(Math.round(rawY), MAX_SAVED_SCROLL_Y));
+  if (y >= MIN_RESUME_SCROLL_Y) {
+    const revision = Number.isInteger(state.activeIssue.revision) ? state.activeIssue.revision : 'unknown';
+    const status = typeof state.activeIssue.status === 'string' && state.activeIssue.status
+      ? state.activeIssue.status
+      : 'unknown';
+    state.readingPositions.set(key, {
+      scope: 'current',
+      issueId: state.activeIssue.id,
+      revision,
+      status,
+      articleId,
+      scrollY: y,
+      updatedAt: new Date().toISOString(),
+    });
+    persistReadingPositions();
+  } else if (state.hasUserScrolledArticle && state.readingPositions.has(key)) {
+    state.readingPositions.delete(key);
+    persistReadingPositions();
+  }
+}
+
+function flushPendingArticleScroll({ useLastObserved = false } = {}) {
+  if (state.route.view !== 'article' || !state.activeIssue) return;
+  if (state.suppressArticleScrollCapture || state.articleRestoreTimer !== null) return;
+  if (!state.hasUserScrolledArticle) return;
+  if (articleScope(state.activeIssuePath) !== 'current') return;
+  const key = articlePositionKey(state.activeIssue, state.activeIssuePath, state.route.articleId);
+  if (!key || !state.activeArticlePosKey || key !== state.activeArticlePosKey) return;
+  const hadPendingTimer = state.articleScrollTimer !== null;
+  if (hadPendingTimer) {
+    clearTimeout(state.articleScrollTimer);
+    state.articleScrollTimer = null;
+  }
+  if (useLastObserved) {
+    // On hashchange/native back, browser history restoration may already have
+    // mutated window.scrollY to the destination page's scroll offset.
+    if (!hadPendingTimer) return;
+    if (typeof state.lastObservedArticleScrollY !== 'number' || !Number.isFinite(state.lastObservedArticleScrollY)) {
+      return;
+    }
+    captureCurrentArticleScroll({ scrollYOverride: state.lastObservedArticleScrollY });
+    return;
+  }
+  captureCurrentArticleScroll();
+}
+
+function scheduleCaptureArticleScroll() {
+  if (state.route.view !== 'article' || state.suppressArticleScrollCapture || state.articleRestoreTimer !== null) return;
+  if (articleScope(state.activeIssuePath) !== 'current') return;
+  state.hasUserScrolledArticle = true;
+  if (typeof window.scrollY === 'number' && Number.isFinite(window.scrollY)) {
+    state.lastObservedArticleScrollY = window.scrollY;
+  }
+  if (state.articleScrollTimer !== null) clearTimeout(state.articleScrollTimer);
+  state.articleScrollTimer = setTimeout(() => {
+    state.articleScrollTimer = null;
+    captureCurrentArticleScroll();
+  }, 150);
+}
+
+function applyArticleScrollRestore(issue, issuePath, articleId) {
+  clearArticleScrollTimers();
+  const isCurrent = articleScope(issuePath) === 'current';
+  const articleExists = Boolean(issue && Array.isArray(issue.articles) && issue.articles.some((a) => a.id === articleId));
+  const key = isCurrent && articleExists ? articlePositionKey(issue, issuePath, articleId) : '';
+  state.activeArticlePosKey = key;
+  state.hasUserScrolledArticle = false;
+  state.lastObservedArticleScrollY = null;
+
+  const saved = key ? state.readingPositions.get(key) : null;
+  const rawTarget = saved && Number.isFinite(saved.scrollY) ? saved.scrollY : 0;
+
+  state.suppressArticleScrollCapture = true;
+  const applyScroll = () => {
+    const target = clampScrollY(rawTarget);
+    if (typeof window.scrollTo === 'function') {
+      try {
+        window.scrollTo({ top: target, behavior: 'auto' });
+      } catch {
+        window.scrollTo(0, target);
+      }
+    }
+  };
+
+  requestAnimationFrame(() => {
+    if (state.route.view !== 'article' || state.route.articleId !== articleId) {
+      state.suppressArticleScrollCapture = false;
+      return;
+    }
+    applyScroll();
+    // Allow one settle pass if images/layout expand after initial render.
+    if (rawTarget > 0) {
+      state.articleRestoreTimer = setTimeout(() => {
+        state.articleRestoreTimer = null;
+        if (state.route.view === 'article' && state.route.articleId === articleId && !state.hasUserScrolledArticle) {
+          applyScroll();
+        }
+        state.suppressArticleScrollCapture = false;
+      }, 120);
+    } else {
+      state.suppressArticleScrollCapture = false;
+    }
+  });
 }
 
 /* ── Theme & Chrome ── */
@@ -1030,6 +1301,8 @@ function updateChrome() {
 function saveCurrentScroll() {
   if (state.route.view === 'tab') {
     state.scrollPositions.set(state.route.tab, window.scrollY || 0);
+  } else if (state.route.view === 'article') {
+    captureCurrentArticleScroll();
   }
 }
 
@@ -1079,6 +1352,11 @@ function navigateToTab(tab) {
     return;
   }
   saveCurrentScroll();
+  clearArticleScrollTimers();
+  state.suppressArticleScrollCapture = false;
+  state.hasUserScrolledArticle = false;
+  state.activeArticlePosKey = '';
+  state.lastObservedArticleScrollY = null;
   state.lastTab = tab;
   state.route = { view: 'tab', tab, issueId: null, articleId: null };
   const targetHash = `#${tab}`;
@@ -1104,13 +1382,18 @@ function openArticle(issue, articleId) {
     window.location.hash = targetHash;
   }
   render(true);
-  window.scrollTo(0, 0);
+  applyArticleScrollRestore(issue, state.activeIssuePath, articleId);
   dom.main.focus({ preventScroll: true });
 }
 
 function openBackground(id) {
   if (!BACKGROUND_ID_RE.test(id)) return;
   saveCurrentScroll();
+  clearArticleScrollTimers();
+  state.suppressArticleScrollCapture = false;
+  state.hasUserScrolledArticle = false;
+  state.activeArticlePosKey = '';
+  state.lastObservedArticleScrollY = null;
   state.tocOpen = false;
   state.backgroundOrigin = {id,tab:state.lastTab};
   state.route = {view:'background',tab:state.lastTab,articleId:id};
@@ -1134,6 +1417,9 @@ function goBackFromBackground() {
 
 function goBackFromArticle() {
   if (window.history.length > 1 && window.location.hash.startsWith('#article/')) {
+    flushPendingArticleScroll();
+    state.suppressArticleScrollCapture = true;
+    clearArticleScrollTimers();
     window.history.back();
   } else {
     navigateToTab(state.lastTab || 'today');
@@ -1170,6 +1456,9 @@ async function loadIssueByPath(path, { setAsCurrent = false } = {}) {
     state.loadingIssue = false;
     state.issueError = null;
     render(true);
+    if (state.route.view === 'article') {
+      applyArticleScrollRestore(issue, state.activeIssuePath, state.route.articleId);
+    }
     if (issueHasEligibleMedia(issue)) {
       loadMediaMapIfNeeded(issue);
     }
@@ -1260,8 +1549,15 @@ function buildStateCard(title, sub, actions = [], alertRole = false) {
 }
 
 function buildFooter(issue) {
-  const total = issue.articles.length;
-  const readCount = issue.articles.filter((a) => isRead(issue, a.id)).length;
+  const { read, total, deepRead, deepTotal } = computeRegularProgress(issue);
+  const isArchive = state.activeIssuePath !== CURRENT_DATA_PATH;
+  const scopeLabel = isArchive ? '往期常规已读' : '本期常规已读';
+  let progressText = total > 0
+    ? `${scopeLabel} ${read} / ${total}`
+    : `${isArchive ? '往期' : '本期'}暂无常规文章（0 / 0）`;
+  if (deepTotal > 0) {
+    progressText += ` · 深读${deepRead > 0 ? '已读' : '未读'}`;
+  }
   let footerNote = '本期内容已全部呈现';
   if (issue.status === 'synthetic') {
     footerNote = '模拟样刊 / 非真实新闻 · 全部内容与来源仅供界面验证';
@@ -1271,8 +1567,80 @@ function buildFooter(issue) {
       : '真实候选 · 待审 · 来源仅作证据参考，尚未审批发布';
   }
   return el('footer', { className: 'digest-footer' }, [
-    el('p', { className: 'progress-line', textContent: `本期已读 ${readCount} / ${total}` }),
+    el('p', { className: 'progress-line', textContent: progressText }),
     el('p', { textContent: footerNote }),
+  ]);
+}
+
+function buildTodayProgressCard(issue, isArchive) {
+  const { read, total, deepRead, deepTotal } = computeRegularProgress(issue);
+  const label = isArchive ? '往期常规已读' : '今日已读';
+  const countText = total > 0 ? `${read} / ${total}` : '0 / 0';
+  const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((read / total) * 100))) : 0;
+  const ariaLabel = total > 0
+    ? `${label} ${read} / ${total} 篇常规文章`
+    : `${isArchive ? '往期' : '今日'}暂无常规文章`;
+  const deepNote = deepTotal > 0
+    ? `深读可选（${deepRead > 0 ? '已读' : '未读'}），不计入常规进度`
+    : '';
+  const emptyNote = total === 0 ? '暂无常规文章' : '';
+
+  const fillEl = el('span', { className: 'reading-progress-fill' });
+  if (fillEl.style) fillEl.style.width = `${pct}%`;
+
+  return el('section', {
+    className: 'reading-progress-card',
+    'aria-label': ariaLabel,
+  }, [
+    el('div', { className: 'reading-progress-top' }, [
+      el('span', { className: 'reading-progress-label', textContent: label }),
+      el('span', { className: 'reading-progress-count', textContent: countText }),
+    ]),
+    total > 0
+      ? el('div', {
+          className: 'reading-progress-track',
+          role: 'progressbar',
+          'aria-label': ariaLabel,
+          'aria-valuemin': '0',
+          'aria-valuemax': String(total),
+          'aria-valuenow': String(read),
+        }, [fillEl])
+      : null,
+    deepNote || emptyNote
+      ? el('p', { className: 'reading-progress-note', textContent: emptyNote || deepNote })
+      : null,
+  ]);
+}
+
+function buildResumeCard(issue, isArchive) {
+  if (isArchive) return null;
+  const candidate = getResumeCandidate(issue, state.activeIssuePath);
+  if (!candidate) return null;
+  const { article } = candidate;
+  const isDeep = article.category === 'deep';
+  const kicker = isDeep ? '继续深读 · 可选' : '继续阅读';
+  const metaParts = [
+    isDeep ? '深度阅读' : categoryLabel(article.category),
+    formatReadingTime(article.readingMinutes),
+    '上次阅读位置',
+  ].filter(Boolean);
+
+  return el('section', {
+    className: 'resume-section',
+    'aria-label': '继续阅读',
+  }, [
+    el('button', {
+      type: 'button',
+      className: 'resume-btn',
+      onClick: () => openArticle(issue, article.id),
+    }, [
+      el('span', { className: 'row-main' }, [
+        el('span', { className: 'resume-kicker', textContent: kicker }),
+        el('span', { className: 'resume-title', textContent: article.title }),
+        el('span', { className: 'row-meta', textContent: metaParts.join(' · ') }),
+      ]),
+      makeChevronIcon(),
+    ]),
   ]);
 }
 
@@ -1354,6 +1722,11 @@ function renderTodayView(issue) {
 
   // 0. 轻量每日主题封面（无配图时保持清爽排版留白，无粗糙占位）
   nodes.push(buildIssueCover(issue, highlights, coverMedia));
+
+  // 0.5 紧凑阅读进度（仅计常规文章，不含深读/背景）与继续阅读入口
+  nodes.push(buildTodayProgressCard(issue, isArchive));
+  const resumeCard = buildResumeCard(issue, isArchive);
+  if (resumeCard) nodes.push(resumeCard);
 
   // 1. 第一屏：今日精选（最多 3 条非 deep）
   if (highlights.length > 0) {
@@ -2160,6 +2533,14 @@ function render(animate = false) {
 /* ── Events & Bootstrap ── */
 
 function initEvents() {
+  if (window.history && 'scrollRestoration' in window.history) {
+    try {
+      window.history.scrollRestoration = 'manual';
+    } catch {
+      // Ignore environments where scrollRestoration is read-only.
+    }
+  }
+
   dom.themeToggle.addEventListener('click', () => {
     const next = isEffectiveDark() ? 'light' : 'dark';
     state.prefs.theme = next;
@@ -2218,14 +2599,34 @@ function initEvents() {
     });
   }
 
-  window.addEventListener('scroll', updateScrollChrome, { passive: true });
+  window.addEventListener('scroll', () => {
+    updateScrollChrome();
+    scheduleCaptureArticleScroll();
+  }, { passive: true });
+
+  window.addEventListener('pagehide', flushPendingArticleScroll);
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingArticleScroll();
+    });
+  }
 
   window.addEventListener('hashchange', () => {
     const parsed = parseHash();
     const previous = state.route;
     if (previous.view === 'tab' && parsed.view === 'tab' && previous.tab !== parsed.tab) saveCurrentScroll();
+    else if (previous.view === 'article') {
+      flushPendingArticleScroll({ useLastObserved: true });
+      state.suppressArticleScrollCapture = true;
+      clearArticleScrollTimers();
+    }
     state.route = parsed;
     if (parsed.view === 'tab') {
+      clearArticleScrollTimers();
+      state.suppressArticleScrollCapture = false;
+      state.hasUserScrolledArticle = false;
+      state.activeArticlePosKey = '';
+      state.lastObservedArticleScrollY = null;
       if (previous.view === 'background') state.backgroundOrigin = null;
       state.lastTab = parsed.tab;
       if (parsed.tab === 'archives' && state.archives === null && !state.archivesLoading) {
@@ -2236,6 +2637,11 @@ function initEvents() {
         restoreScrollForTab(parsed.tab);
       }
     } else if (parsed.view === 'background') {
+      clearArticleScrollTimers();
+      state.suppressArticleScrollCapture = false;
+      state.hasUserScrolledArticle = false;
+      state.activeArticlePosKey = '';
+      state.lastObservedArticleScrollY = null;
       render(true);
       window.scrollTo(0,0);
     } else {
@@ -2245,7 +2651,11 @@ function initEvents() {
         state.activeIssuePath = cached.path;
       }
       render(true);
-      window.scrollTo(0, 0);
+      if (state.activeIssue) {
+        applyArticleScrollRestore(state.activeIssue, state.activeIssuePath, parsed.articleId);
+      } else {
+        window.scrollTo(0, 0);
+      }
     }
   });
 

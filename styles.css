@@ -1489,3 +1489,96 @@ button {
   border-radius: 8px;
   background: var(--tint-soft);
 }
+
+/* ── v0.5 Compact Reading Progress & Resume Reading ── */
+.reading-progress-card {
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+}
+
+.reading-progress-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reading-progress-label {
+  font-size: calc(13px * var(--fs-scale));
+  font-weight: 600;
+  color: var(--label-2);
+}
+
+.reading-progress-count {
+  font-size: calc(15px * var(--fs-scale));
+  font-weight: 700;
+  color: var(--label-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-progress-track {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.reading-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+  transition: width var(--dur-fast) var(--ease-ios);
+}
+
+.reading-progress-note {
+  margin: 6px 0 0;
+  font-size: calc(12px * var(--fs-scale));
+  line-height: 1.4;
+  color: var(--label-3);
+}
+
+.resume-section {
+  margin: 0 0 18px;
+}
+
+.resume-btn {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease-ios),
+              transform var(--dur-fast) var(--ease-ios);
+}
+
+.resume-btn:active {
+  background: var(--bg-pressed);
+  transform: scale(0.992);
+}
+
+.resume-kicker {
+  display: block;
+  font-size: calc(12px * var(--fs-scale));
+  font-weight: 700;
+  color: var(--tint);
+  letter-spacing: 0.02em;
+}
+
+.resume-title {
+  display: block;
+  margin-top: 2px;
+  font-size: calc(15.5px * var(--fs-scale));
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--label-1);
+  overflow-wrap: anywhere;
+}
