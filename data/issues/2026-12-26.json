@@ -1,0 +1,538 @@
+{
+  "schemaVersion": 1,
+  "id": "2026-12-26",
+  "revision": 1,
+  "date": "2026-12-26",
+  "publishedAt": "2026-12-26T05:00:00Z",
+  "status": "synthetic",
+  "articles": [
+    {
+      "id": "mock-world",
+      "category": "world",
+      "title": "苍湾海峡启动冬季“错峰通航配额”试运行",
+      "summary": "苍湾海峡试行“错峰通航配额”：苍湾航道管理局启动冬季浓雾季船舶配额调度，意在降低低能见度下的搁浅风险，但银脊共和国中小船东协会担忧新规偏向大型船队并可能推高运费。",
+      "region": "苍湾海峡",
+      "eventAt": "2026-12-25T00:00:00Z",
+      "publishedAt": "2026-12-25T09:30:00Z",
+      "significance": "苍湾海峡承担周边三地约四成冬季取暖燃料与生鲜运输。在冬季需求维持高位、船舶利用率接近饱和，且缺乏足够替代航路或替代运力缓冲的前提下，通航容量收紧才可能拉长区域供应链交付周期，并在长期推动部分企业评估老旧船只的导航设备改装；实际影响幅度仍待观察。",
+      "sections": [
+        {
+          "heading": "核心事实",
+          "text": "北岚联邦与银脊共和国共管的苍湾航道管理局（CWA）今日宣布，在为期 45 天的冬季浓雾季试行“错峰通航配额制”。每日允许通过窄口航道的货轮上限由 68 艘压缩至 52 艘，并优先分配给配备新一代防撞雷达的船队。航道调度官林砚舟称，此举旨在降低低能见度下的搁浅风险。"
+        },
+        {
+          "heading": "为何重要",
+          "text": "苍湾海峡承担周边三地约四成冬季取暖燃料与生鲜运输。在冬季需求维持高位、船舶利用率接近饱和，且缺乏足够替代航路或替代运力缓冲的前提下，通航容量收紧才可能拉长区域供应链交付周期，并在长期推动部分企业评估老旧船只的导航设备改装；实际影响幅度仍待观察。"
+        },
+        {
+          "heading": "反面解释/不确定性",
+          "text": "银脊共和国中小船东协会质疑，新规实质上偏向资金充裕的大型船队，短期内可能推高民生物资运费；此外，若今冬海雾天数少于预期，严格限流反而会造成不必要的运力闲置。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-0",
+          "text": "苍湾海峡冬季试行 45 天配额制，每日货轮上限从 68 艘降至 52 艘",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-geo-01"
+          ],
+          "verification": "synthetic"
+        },
+        {
+          "id": "c-1",
+          "text": "苍湾海峡承担周边三地约四成冬季取暖燃料与生鲜运输",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-geo-02"
+          ],
+          "verification": "synthetic"
+        },
+        {
+          "id": "c-2",
+          "text": "银脊中小船东协会担忧新规推高运费并偏向大型船队",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-geo-03"
+          ],
+          "verification": "synthetic"
+        }
+      ],
+      "sources": [
+        {
+          "id": "syn-geo-01",
+          "canonicalUrl": "https://mock.invalid/SYN-GEO-01",
+          "publisher": "虚构测试材料",
+          "title": "SYN-GEO-01 · 模拟官方通告",
+          "publishedAt": "2026-12-25T09:30:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "苍湾航道管理局（CWA）2026-12-25 第 14 号模拟通告正文"
+        },
+        {
+          "id": "syn-geo-02",
+          "canonicalUrl": "https://mock.invalid/SYN-GEO-02",
+          "publisher": "虚构测试材料",
+          "title": "SYN-GEO-02 · 模拟背景数据",
+          "publishedAt": "2026-12-25T09:30:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "北岚—银脊联合航运年报（虚构 2025 模拟统计表第 3 节）"
+        },
+        {
+          "id": "syn-geo-03",
+          "canonicalUrl": "https://mock.invalid/SYN-GEO-03",
+          "publisher": "虚构测试材料",
+          "title": "SYN-GEO-03 · 模拟反方观点",
+          "publishedAt": "2026-12-25T09:30:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "银脊航运公会模拟声明摘录（2026-12-25 下午发布）"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 2,
+      "verificationStatus": "synthetic"
+    },
+    {
+      "id": "mock-tech",
+      "category": "tech",
+      "title": "微光算力实验室推出纯离线手机端摘要模型",
+      "summary": "微光算力实验室发布纯离线端侧摘要模型：厂商演示“微光-Mini 2B”可在断网的中端手机上用 18 秒完成 15 分钟会议录音的本地转写与要点提炼，峰值内存控制在 1.6GB 以内；但独立评测显示其在多人打断、方言口音或跨学科术语音频下错误率上升，且长时间连续运行存在机身发热与掉电加快等局限，测试指标尚不能外推至全部机型或一般场景。",
+      "region": "青屿市",
+      "eventAt": "2026-12-24T05:00:00Z",
+      "publishedAt": "2026-12-25T01:15:00Z",
+      "significance": "端侧推理能力下探意味着个人隐私敏感的笔记、语音与阅读资料不再强依赖云端算力，也大幅降低了普通用户高频使用 AI 工具的边际订阅与流量成本。",
+      "sections": [
+        {
+          "heading": "核心事实",
+          "text": "位于青屿市的微光算力实验室（LumenSim）发布轻量化端侧模型“微光-Mini 2B”。首席架构师苏清岚演示，该模型可在断网的中端手机上，用 18 秒完成 15 分钟会议录音的本地转写与要点提炼，内存峰值控制在 1.6GB 以内，且全程不上传云端。"
+        },
+        {
+          "heading": "为何重要",
+          "text": "端侧推理能力下探意味着个人隐私敏感的笔记、语音与阅读资料不再强依赖云端算力，也大幅降低了普通用户高频使用 AI 工具的边际订阅与流量成本。"
+        },
+        {
+          "heading": "反面解释/不确定性",
+          "text": "第三方测试者指出，该模型在包含多人打断、方言口音或跨学科术语的音频中，错误率迅速攀升，且长时间连续运行会导致机身明显发热与掉电加快，距离稳定替代云端大模型仍有差距。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-0",
+          "text": "微光-Mini 2B 断网手机 18 秒完成 15 分钟录音转写与摘要，峰值内存 ≤1.6GB",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-tech-01"
+          ],
+          "verification": "synthetic"
+        },
+        {
+          "id": "c-1",
+          "text": "多人打断、方言与专业术语下错误率上升且机身发热掉电加快",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-tech-02"
+          ],
+          "verification": "synthetic"
+        }
+      ],
+      "sources": [
+        {
+          "id": "syn-tech-01",
+          "canonicalUrl": "https://mock.invalid/SYN-TECH-01",
+          "publisher": "虚构测试材料",
+          "title": "SYN-TECH-01 · 模拟厂商自测",
+          "publishedAt": "2026-12-25T01:15:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "微光算力实验室发布会模拟技术白皮书 v0.9 基准测试页"
+        },
+        {
+          "id": "syn-tech-02",
+          "canonicalUrl": "https://mock.invalid/SYN-TECH-02",
+          "publisher": "虚构测试材料",
+          "title": "SYN-TECH-02 · 模拟第三方评测",
+          "publishedAt": "2026-12-25T01:15:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "离线测试集《端侧模型独立评测日志 #08》（合成评测记录）"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 2,
+      "verificationStatus": "synthetic"
+    },
+    {
+      "id": "mock-business",
+      "category": "business",
+      "title": "南汐港试点渡轮阶梯票价与定向补贴券",
+      "summary": "南汐港取消基础渡轮统一票价改为阶梯定价：早晚高峰票价上调、平峰下调，并同步向持证低收入通勤者发放定向电子券；政策预期可能引导部分客流分流，但实际分流效果、基层通勤负担与长期公平性均待验证。",
+      "region": "南汐港",
+      "eventAt": "2026-12-24T21:00:00Z",
+      "publishedAt": "2026-12-25T11:00:00Z",
+      "significance": "长期财政补贴导致渡轮运力老化与高峰严重超载。价格杠杆若能有效削峰填谷，将为后续公交与轨道交通的公共定价改革提供样本。",
+      "sections": [
+        {
+          "heading": "核心事实",
+          "text": "南汐港自由市海风市政交通署结束持续十二年的渡轮“一刀切”低票价政策，即日起在跨海主干线试行分时段阶梯定价：早晚高峰单程票由 3 汐币调至 4.5 汐币，平峰时段降至 2 汐币；同时向持证低收入通勤者按月发放 30 汐币定向电子券。"
+        },
+        {
+          "heading": "为何重要",
+          "text": "长期财政补贴导致渡轮运力老化与高峰严重超载。价格杠杆若能有效削峰填谷，将为后续公交与轨道交通的公共定价改革提供样本。"
+        },
+        {
+          "heading": "反面解释/不确定性",
+          "text": "独立经济研究员周明彻提醒，固定打卡的基层上班族缺乏错峰弹性，涨价压力可能直接转化为生活成本；电子券申领若流程繁琐，还可能出现“最需要补贴的人反而未领到”的执行漏损。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-0",
+          "text": "南汐港渡轮高峰票价由 3 汐币调至 4.5 汐币、平峰 2 汐币，低收入发 30 汐币月券",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-biz-01"
+          ],
+          "verification": "synthetic"
+        },
+        {
+          "id": "c-1",
+          "text": "固定打卡人群缺乏错峰弹性，电子券若繁琐可能产生执行漏损",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-biz-02"
+          ],
+          "verification": "synthetic"
+        }
+      ],
+      "sources": [
+        {
+          "id": "syn-biz-01",
+          "canonicalUrl": "https://mock.invalid/SYN-BIZ-01",
+          "publisher": "虚构测试材料",
+          "title": "SYN-BIZ-01 · 模拟官方政策",
+          "publishedAt": "2026-12-25T11:00:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "海风市政交通署 2026 冬季票价试点细则（模拟公文）"
+        },
+        {
+          "id": "syn-biz-02",
+          "canonicalUrl": "https://mock.invalid/SYN-BIZ-02",
+          "publisher": "虚构测试材料",
+          "title": "SYN-BIZ-02 · 模拟专家评论",
+          "publishedAt": "2026-12-25T11:00:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "独立研究员周明彻模拟访谈纪要（2026-12-25 晚间录）"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 2,
+      "verificationStatus": "synthetic"
+    },
+    {
+      "id": "mock-design",
+      "category": "design",
+      "title": "青屿市将闲置旧邮局改造为“15分钟静音阅览亭”",
+      "summary": "青屿市将 4 座不足 40㎡ 废弃社区邮局改建为无网无插座“静音阅览亭”",
+      "region": "青屿市",
+      "eventAt": "2026-12-23T02:00:00Z",
+      "publishedAt": "2026-12-24T07:40:00Z",
+      "significance": "在高密度城市中，免费且无消费门槛的安静公共空间日益稀缺。微改造模式投入低、工期短，为老旧市政存量设施的活化提供了轻量化思路。",
+      "sections": [
+        {
+          "heading": "核心事实",
+          "text": "青屿城市营造局联合空间设计师陈未央，将老城区 4 座面积不足 40 平方米的废弃社区邮局改建为“静音阅览亭”。亭内不设电源插座与无线网络，仅提供自然采光、木质斜桌与精选纸质期刊，主打午休与通勤间隙的短时专注阅读。"
+        },
+        {
+          "heading": "为何重要",
+          "text": "在高密度城市中，免费且无消费门槛的安静公共空间日益稀缺。微改造模式投入低、工期短，为老旧市政存量设施的活化提供了轻量化思路。"
+        },
+        {
+          "heading": "反面解释/不确定性",
+          "text": "部分社区居民认为，禁网与无插座设计把需要临时处理工作的人群挡在门外，实际使用率可能在新鲜感过后走低；夜间安保与日常清洁的长期运维经费目前也仅覆盖首批六个月试点。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-0",
+          "text": "青屿市将 4 座不足 40㎡ 废弃社区邮局改建为无网无插座“静音阅览亭”",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-cul-01"
+          ],
+          "verification": "synthetic"
+        },
+        {
+          "id": "c-1",
+          "text": "首批运维经费仅覆盖 6 个月，部分居民质疑禁网降低实用性",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-cul-02"
+          ],
+          "verification": "synthetic"
+        }
+      ],
+      "sources": [
+        {
+          "id": "syn-cul-01",
+          "canonicalUrl": "https://mock.invalid/SYN-CUL-01",
+          "publisher": "虚构测试材料",
+          "title": "SYN-CUL-01 · 模拟项目档案",
+          "publishedAt": "2026-12-24T07:40:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "青屿城市营造局微改造项目验收简报（合成档案 #2026-44）"
+        },
+        {
+          "id": "syn-cul-02",
+          "canonicalUrl": "https://mock.invalid/SYN-CUL-02",
+          "publisher": "虚构测试材料",
+          "title": "SYN-CUL-02 · 模拟社区反馈",
+          "publishedAt": "2026-12-24T07:40:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "青屿老城区听证会模拟纪要与预算附录（合成材料）"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 1,
+      "verificationStatus": "synthetic"
+    },
+    {
+      "id": "mock-science",
+      "category": "science",
+      "title": "雾林海洋研究所记录到深海发光水母的“群体静默”现象",
+      "summary": "850 米深海潜标连续 3 天记录蓝纹灯笼水母在微弱电流波动前约 90 秒同步熄灭荧光",
+      "region": "南汐海沟",
+      "eventAt": "2026-12-22T13:10:00Z",
+      "publishedAt": "2026-12-25T05:20:00Z",
+      "significance": "过往研究多认为深海生物发光主要用于诱捕或防御天敌，此次同步熄灭现象提示部分深海无脊椎动物可能具备感知微弱电磁或水压前兆的群体协同机制。",
+      "sections": [
+        {
+          "heading": "核心事实",
+          "text": "雾林海洋研究所学者陆知微团队在南汐海沟 850 米深处布设的无干扰潜标，连续三天捕捉到数十只蓝纹灯笼水母在海底微弱电流波动前约 90 秒同时熄灭生物荧光，并在波动结束后逐步恢复发光。"
+        },
+        {
+          "heading": "为何重要",
+          "text": "过往研究多认为深海生物发光主要用于诱捕或防御天敌，此次同步熄灭现象提示部分深海无脊椎动物可能具备感知微弱电磁或水压前兆的群体协同机制。"
+        },
+        {
+          "heading": "反面解释/不确定性",
+          "text": "目前观测样本仅来自单一海沟的三次记录，尚未排除潜标自身金属外壳在洋流变化时产生微弱噪点从而惊扰水母的可能；团队已声明在完成跨海域对照实验前，暂不将其视为普遍生物规律。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-0",
+          "text": "850 米深海潜标连续 3 天记录蓝纹灯笼水母在微弱电流波动前约 90 秒同步熄灭荧光",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-sci-01"
+          ],
+          "verification": "synthetic"
+        },
+        {
+          "id": "c-1",
+          "text": "单一海沟样本未排除潜标金属外壳扰动，暂不视为普遍规律",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-sci-02"
+          ],
+          "verification": "synthetic"
+        }
+      ],
+      "sources": [
+        {
+          "id": "syn-sci-01",
+          "canonicalUrl": "https://mock.invalid/SYN-SCI-01",
+          "publisher": "虚构测试材料",
+          "title": "SYN-SCI-01 · 模拟初步观测",
+          "publishedAt": "2026-12-25T05:20:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "雾林海洋研究所内部观测简报（合成预印本摘要 #WL-850）"
+        },
+        {
+          "id": "syn-sci-02",
+          "canonicalUrl": "https://mock.invalid/SYN-SCI-02",
+          "publisher": "虚构测试材料",
+          "title": "SYN-SCI-02 · 模拟局限声明",
+          "publishedAt": "2026-12-25T05:20:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "学者陆知微团队方法论局限说明（同上合成预印本第 4 段）"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 2,
+      "verificationStatus": "synthetic"
+    },
+    {
+      "id": "mock-games",
+      "category": "games",
+      "title": "星磐工作室新作《雾港邮差》引入“无清单”探索模式",
+      "summary": "《雾港邮差》移除小地图问号、任务清单与签到，单周目约 6 小时",
+      "region": "雾港（游戏场景）",
+      "eventAt": "2026-12-24T10:00:00Z",
+      "publishedAt": "2026-12-25T03:00:00Z",
+      "significance": "近年来开放世界与长线服务型游戏普遍存在“清单式打工疲劳”，《雾港邮差》尝试通过减少界面提示与数值焦虑，探索更克制、尊重玩家注意力的交互体验。",
+      "sections": [
+        {
+          "heading": "核心事实",
+          "text": "独立团队星磐互动工作室发布叙事解谜游戏《雾港邮差》试玩版。制作人顾景行介绍，本作彻底移除了小地图问号、任务清单与每日签到奖励，玩家需依靠街角路牌、电台广播与居民口述线索拼凑送信路线，单周目时长约 6 小时。"
+        },
+        {
+          "heading": "为何重要",
+          "text": "近年来开放世界与长线服务型游戏普遍存在“清单式打工疲劳”，《雾港邮差》尝试通过减少界面提示与数值焦虑，探索更克制、尊重玩家注意力的交互体验。"
+        },
+        {
+          "heading": "反面解释/不确定性",
+          "text": "试玩反馈呈现明显两极分化：习惯清晰指引的玩家在首小时即出现迷路与挫败感；在竞争激烈的独立游戏市场中，缺少强留存与社交传播设计也可能限制其商业转化。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-0",
+          "text": "《雾港邮差》移除小地图问号、任务清单与签到，单周目约 6 小时",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-ent-01"
+          ],
+          "verification": "synthetic"
+        },
+        {
+          "id": "c-1",
+          "text": "试玩反馈两极分化，部分玩家首小时迷路产生挫败感",
+          "kind": "fact",
+          "sourceIds": [
+            "syn-ent-02"
+          ],
+          "verification": "synthetic"
+        }
+      ],
+      "sources": [
+        {
+          "id": "syn-ent-01",
+          "canonicalUrl": "https://mock.invalid/SYN-ENT-01",
+          "publisher": "虚构测试材料",
+          "title": "SYN-ENT-01 · 模拟官方介绍",
+          "publishedAt": "2026-12-25T03:00:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "星磐互动工作室试玩版说明文档（合成开发日志 #12）"
+        },
+        {
+          "id": "syn-ent-02",
+          "canonicalUrl": "https://mock.invalid/SYN-ENT-02",
+          "publisher": "虚构测试材料",
+          "title": "SYN-ENT-02 · 模拟用户反馈",
+          "publishedAt": "2026-12-25T03:00:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "模拟玩家试玩问卷汇总（样本量 N=120，合成测试数据）"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 1,
+      "verificationStatus": "synthetic"
+    },
+    {
+      "id": "mock-deep",
+      "category": "deep",
+      "title": "为什么“低价或免费”的公共服务，常常越补贴越难用？——从南汐港渡轮看公共资源定价与排队机制",
+      "summary": "拥堵外部性、非价格配给、激励不对称与公共定价四步判断法",
+      "region": "南汐港",
+      "eventAt": "2026-12-24T21:00:00Z",
+      "publishedAt": "2026-12-25T11:00:00Z",
+      "significance": "理解公共资源定价的代价与分配",
+      "sections": [
+        {
+          "heading": "延伸机制分析",
+          "text": "性质说明：本篇结合本期虚构案例（南汐港渡轮）与通用经济学基础概念（拥堵外部性、激励相容、非价格配给）进行科普分析。虚构案例与数据仅作说明载体，机制原理属于公共经济学的常规分析视角。\n\n在日常生活里，人们对公共交通、公立医院号源、热门公园门票或公共停车位，往往有一种直觉期待：既然带有公共属性，价格就该越低越好，甚至干脆免费。但现实中，许多维持超低价或免费供给的公共服务，却反复陷入同一种困境——高峰期排长队、体验持续恶化、黄牛或关系户乘虚而入，而运营方却连年亏损、无力维护设备。本期南汐港渡轮从“统一低票价”转向“分时段阶梯票价＋定向补贴”，恰好提供了一个观察这一机制的切口。"
+        },
+        {
+          "heading": "一、核心机制：低价与稀缺叠加时，分配规则如何切换",
+          "text": "稀缺公共资源需要通过特定规则分配给需求者。当供给容量在短期内相对固定、价格低于供需均衡水平，且需求对价格或时段具有一定弹性时，超额需求才容易引发明显拥挤或排队；若平时容量充裕、需求平稳，低价本身并不会必然导致排队。一旦出现持续超额需求，除了价格调节外，公共部门还常借助预约制、抽签、特定人群优先权、时段限流或直接扩充供给等程序性配给方式来维持秩序；只有在规则缺位或执行失灵时，分配才容易滑向无序排队、拼信息渠道甚至灰色加价。\n\n在比较“货币定价”与“排队配给”时，需要区分资金转移、分配效应与真实资源的机会成本。乘客多支付的票款在名义上属于货币转移，但并不自动等同于净效率增益：收费系统的建设运维、补贴审核管理都会消耗真实资源，且不同收入群体对同一笔支出的边际感受差异显著。同样，排队虽然通常意味着较高的时间机会成本，但在部分场景下也并非一概“纯浪费”——对时间充裕、现金紧张的群体而言，用时间换取低价有时反而是其自我筛选的现实选择。公共经济学讨论拥堵外部性时，关注的正是满载边缘新增使用者给整船人带来的额外延误，以及如何在效率损耗与分配公平之间权衡。"
+        },
+        {
+          "heading": "二、利益与激励：为什么各方对“涨价＋补贴”常常本能抵触？",
+          "text": "既然分时段定价在理论上能减少纯损耗，为什么在公共讨论中依然阻力重重？关键在于不同群体的激励结构与感受不对称。\n\n对普通通勤者而言，涨价是立刻发生、清晰可见的现金流出，而“减少排队时间”“未来船况改善”或“补贴定向覆盖弱势群体”则是延迟兑现且受执行质量影响的承诺。公众对调价的审慎态度，往往与治理透明度直接相关：多收的票款究竟用于运力维护、安全升级还是定向补贴，需要依赖公开账本与审计约束，而非抽象假设。对政策制定者与运营机构而言，统一低价是否财务可持续、财政补贴是否伴随管理低效，同样不能一概而论——在预算约束清晰、绩效考核透明且客流结构匹配的制度设计下，低价与补贴未必导致效率滑坡；反之，若缺乏公开数据与问责机制，无论涨价还是补贴都可能出现激励错位。"
+        },
+        {
+          "heading": "三、重要反例：什么时候“免费或统一低价”反而更合理？",
+          "text": "把一切公共服务都推向市场化动态定价，同样会走向另一个极端。至少在三种情形下，统一低价甚至免费是更优选择：\n\n第一，边际拥堵成本极低的基础服务。例如非高峰期的社区阅览亭、基础公共照明或线上公开政务资料，多一个人使用几乎不会挤占他人体验，此时强行收费不仅增加管理与结算成本，还会不必要地抑制公共福祉。 第二，具有强正外部性的底线保障。像基础疫苗接种、义务教育或应急救助，一个人享受到服务会让整个社区更安全、更稳定，定价门槛反而会制造更大的长期社会风险。 第三，补贴执行成本过高、难以精准识别弱势群体时。正如研究员周明彻在南汐港案例中指出的，如果申领电子券需要繁琐证明，导致真正困难的老人或零工群体被挡在门外，那么“先涨价再补贴”在纸面上很美，在现实中却可能变成变相的累退负担。"
+        },
+        {
+          "heading": "四、实用判断方法：面对公共定价争议时的四步自检",
+          "text": "以后在新闻或日常城市生活中再遇到“某项公共服务该不该涨价、限流或免费”的争论，可以用四个问题快速校准自己的判断，避免被单一情绪带偏：\n\n- 看瓶颈：当前痛点是“资金不足以扩充供给”，还是“高峰需求持续超过物理容量上限”？如果是后者，单纯维持低价往往难以缓解拥挤，通常需要结合错峰定价、预约分流、优先权规则或增投运力综合应对。\n- 看弹性：使用者能不能真的错峰或换替代品？早高峰固定打卡的上班族弹性极低，若没有同步的替代运力或定向补偿，单纯提价很难分流。\n- 看流向：多收的钱有没有被锁定用于改善同一项服务或定向补贴？缺乏公开账本的提价，很难建立信任。\n- 看摩擦：配套的减免或补贴机制是否足够“免申即享”？任何把弱势群体推入复杂审批流程的补偿方案，都要在评估效果时打折扣。\n\n理解这套机制的价值，不在于让我们变得冷酷地只谈效率，而在于看清一个朴素的事实：稀缺不会因为善意而消失。真正成熟的公共选择，往往不是在“绝对免费”和“完全商业化”之间二选一，而是在清楚代价归谁承担的前提下，把有限的资源尽量交到最需要、也最能发挥效用的地方。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-0",
+          "text": "拥堵外部性、非价格配给、激励不对称与公共定价四步判断法",
+          "kind": "analysis",
+          "sourceIds": [
+            "concept-econ-01"
+          ],
+          "verification": "synthetic"
+        }
+      ],
+      "sources": [
+        {
+          "id": "concept-econ-01",
+          "canonicalUrl": "https://mock.invalid/CONCEPT-ECON-01",
+          "publisher": "虚构测试材料",
+          "title": "CONCEPT-ECON-01 · 事实教育性概念",
+          "publishedAt": "2026-12-25T11:00:00Z",
+          "retrievedAt": "2026-12-26T04:55:00Z",
+          "type": "synthetic",
+          "sourceStatus": "synthetic",
+          "evidenceExcerpt": "公共经济学通用教育性概念（非新闻事实，不对应真实事件）"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 6,
+      "verificationStatus": "synthetic"
+    }
+  ],
+  "coverage": {
+    "world": 1,
+    "tech": 1,
+    "business": 1,
+    "design": 1,
+    "science": 1,
+    "games": 1
+  },
+  "readingMinutes": 10
+}

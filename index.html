@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#171512" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="世界杂志" />
+  <title>世界杂志 · 模拟样刊</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳至正文</a>
+
+  <div class="app-shell">
+    <div class="synthetic-banner" role="status" aria-label="样刊声明">
+      <strong>模拟样刊 / 非真实新闻</strong>
+      <span>仅供排版与交互验证</span>
+    </div>
+
+    <div id="offline-banner" class="offline-banner" role="status" aria-live="polite" hidden>
+      当前处于离线状态，仅可浏览已缓存内容
+    </div>
+
+    <header id="masthead" class="masthead" aria-label="刊头">
+      <div class="masthead-top">
+        <div class="brand-group">
+          <h1 class="brand-title">世界杂志</h1>
+          <span id="issue-no" class="issue-no">—</span>
+        </div>
+        <div class="masthead-actions">
+          <button
+            id="theme-toggle"
+            class="icon-btn"
+            type="button"
+            aria-label="切换夜间模式"
+            aria-pressed="false"
+            title="切换浅色 / 深色"
+          >夜</button>
+        </div>
+      </div>
+      <div id="issue-meta" class="issue-meta">正在读取刊期目录…</div>
+    </header>
+
+    <div id="archive-banner" class="archive-banner" role="status" hidden>
+      <span id="archive-banner-text">正在浏览往期刊期</span>
+      <button id="return-today-btn" class="text-btn" type="button">返回今日</button>
+    </div>
+
+    <main id="main-content" class="main-content" tabindex="-1" aria-live="polite">
+      <section class="state-block" aria-busy="true">
+        <p class="state-title">正在加载今日刊期…</p>
+        <p class="state-desc">请稍候，仅读取同源本地数据。</p>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="主导航">
+      <button class="tab-btn is-active" type="button" data-tab="today" aria-current="page">
+        <span class="tab-label">今日</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="deep">
+        <span class="tab-label">深读</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="archives">
+        <span class="tab-label">往期</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="saved">
+        <span class="tab-label">收藏</span>
+        <span id="saved-count" class="tab-count" hidden>0</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./reader.mjs"></script>
+<script defer src="./wm-register.js"></script></body>
+</html>
