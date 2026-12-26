@@ -3,536 +3,522 @@
   "id": "2026-12-26",
   "revision": 1,
   "date": "2026-12-26",
-  "publishedAt": "2026-12-26T05:00:00Z",
-  "status": "synthetic",
+  "publishedAt": "2026-12-26T08:05:38Z",
+  "status": "published",
   "articles": [
     {
-      "id": "mock-world",
-      "category": "world",
-      "title": "苍湾海峡启动冬季“错峰通航配额”试运行",
-      "summary": "苍湾海峡试行“错峰通航配额”：苍湾航道管理局启动冬季浓雾季船舶配额调度，意在降低低能见度下的搁浅风险，但银脊共和国中小船东协会担忧新规偏向大型船队并可能推高运费。",
-      "region": "苍湾海峡",
-      "eventAt": "2026-12-25T00:00:00Z",
-      "publishedAt": "2026-12-25T09:30:00Z",
-      "significance": "苍湾海峡承担周边三地约四成冬季取暖燃料与生鲜运输。在冬季需求维持高位、船舶利用率接近饱和，且缺乏足够替代航路或替代运力缓冲的前提下，通航容量收紧才可能拉长区域供应链交付周期，并在长期推动部分企业评估老旧船只的导航设备改装；实际影响幅度仍待观察。",
-      "sections": [
-        {
-          "heading": "核心事实",
-          "text": "北岚联邦与银脊共和国共管的苍湾航道管理局（CWA）今日宣布，在为期 45 天的冬季浓雾季试行“错峰通航配额制”。每日允许通过窄口航道的货轮上限由 68 艘压缩至 52 艘，并优先分配给配备新一代防撞雷达的船队。航道调度官林砚舟称，此举旨在降低低能见度下的搁浅风险。"
-        },
-        {
-          "heading": "为何重要",
-          "text": "苍湾海峡承担周边三地约四成冬季取暖燃料与生鲜运输。在冬季需求维持高位、船舶利用率接近饱和，且缺乏足够替代航路或替代运力缓冲的前提下，通航容量收紧才可能拉长区域供应链交付周期，并在长期推动部分企业评估老旧船只的导航设备改装；实际影响幅度仍待观察。"
-        },
-        {
-          "heading": "反面解释/不确定性",
-          "text": "银脊共和国中小船东协会质疑，新规实质上偏向资金充裕的大型船队，短期内可能推高民生物资运费；此外，若今冬海雾天数少于预期，严格限流反而会造成不必要的运力闲置。"
-        }
-      ],
-      "claims": [
-        {
-          "id": "c-0",
-          "text": "苍湾海峡冬季试行 45 天配额制，每日货轮上限从 68 艘降至 52 艘",
-          "kind": "fact",
-          "sourceIds": [
-            "syn-geo-01"
-          ],
-          "verification": "synthetic"
-        },
-        {
-          "id": "c-1",
-          "text": "苍湾海峡承担周边三地约四成冬季取暖燃料与生鲜运输",
-          "kind": "fact",
-          "sourceIds": [
-            "syn-geo-02"
-          ],
-          "verification": "synthetic"
-        },
-        {
-          "id": "c-2",
-          "text": "银脊中小船东协会担忧新规推高运费并偏向大型船队",
-          "kind": "fact",
-          "sourceIds": [
-            "syn-geo-03"
-          ],
-          "verification": "synthetic"
-        }
-      ],
-      "sources": [
-        {
-          "id": "syn-geo-01",
-          "canonicalUrl": "https://mock.invalid/SYN-GEO-01",
-          "publisher": "虚构测试材料",
-          "title": "SYN-GEO-01 · 模拟官方通告",
-          "publishedAt": "2026-12-25T09:30:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "苍湾航道管理局（CWA）2026-12-25 第 14 号模拟通告正文"
-        },
-        {
-          "id": "syn-geo-02",
-          "canonicalUrl": "https://mock.invalid/SYN-GEO-02",
-          "publisher": "虚构测试材料",
-          "title": "SYN-GEO-02 · 模拟背景数据",
-          "publishedAt": "2026-12-25T09:30:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "北岚—银脊联合航运年报（虚构 2025 模拟统计表第 3 节）"
-        },
-        {
-          "id": "syn-geo-03",
-          "canonicalUrl": "https://mock.invalid/SYN-GEO-03",
-          "publisher": "虚构测试材料",
-          "title": "SYN-GEO-03 · 模拟反方观点",
-          "publishedAt": "2026-12-25T09:30:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "银脊航运公会模拟声明摘录（2026-12-25 下午发布）"
-        }
-      ],
-      "media": {
-        "kind": "none"
-      },
-      "readingMinutes": 2,
-      "verificationStatus": "synthetic"
-    },
-    {
-      "id": "mock-tech",
-      "category": "tech",
-      "title": "微光算力实验室推出纯离线手机端摘要模型",
-      "summary": "微光算力实验室发布纯离线端侧摘要模型：厂商演示“微光-Mini 2B”可在断网的中端手机上用 18 秒完成 15 分钟会议录音的本地转写与要点提炼，峰值内存控制在 1.6GB 以内；但独立评测显示其在多人打断、方言口音或跨学科术语音频下错误率上升，且长时间连续运行存在机身发热与掉电加快等局限，测试指标尚不能外推至全部机型或一般场景。",
-      "region": "青屿市",
-      "eventAt": "2026-12-24T05:00:00Z",
-      "publishedAt": "2026-12-25T01:15:00Z",
-      "significance": "端侧推理能力下探意味着个人隐私敏感的笔记、语音与阅读资料不再强依赖云端算力，也大幅降低了普通用户高频使用 AI 工具的边际订阅与流量成本。",
-      "sections": [
-        {
-          "heading": "核心事实",
-          "text": "位于青屿市的微光算力实验室（LumenSim）发布轻量化端侧模型“微光-Mini 2B”。首席架构师苏清岚演示，该模型可在断网的中端手机上，用 18 秒完成 15 分钟会议录音的本地转写与要点提炼，内存峰值控制在 1.6GB 以内，且全程不上传云端。"
-        },
-        {
-          "heading": "为何重要",
-          "text": "端侧推理能力下探意味着个人隐私敏感的笔记、语音与阅读资料不再强依赖云端算力，也大幅降低了普通用户高频使用 AI 工具的边际订阅与流量成本。"
-        },
-        {
-          "heading": "反面解释/不确定性",
-          "text": "第三方测试者指出，该模型在包含多人打断、方言口音或跨学科术语的音频中，错误率迅速攀升，且长时间连续运行会导致机身明显发热与掉电加快，距离稳定替代云端大模型仍有差距。"
-        }
-      ],
-      "claims": [
-        {
-          "id": "c-0",
-          "text": "微光-Mini 2B 断网手机 18 秒完成 15 分钟录音转写与摘要，峰值内存 ≤1.6GB",
-          "kind": "fact",
-          "sourceIds": [
-            "syn-tech-01"
-          ],
-          "verification": "synthetic"
-        },
-        {
-          "id": "c-1",
-          "text": "多人打断、方言与专业术语下错误率上升且机身发热掉电加快",
-          "kind": "fact",
-          "sourceIds": [
-            "syn-tech-02"
-          ],
-          "verification": "synthetic"
-        }
-      ],
-      "sources": [
-        {
-          "id": "syn-tech-01",
-          "canonicalUrl": "https://mock.invalid/SYN-TECH-01",
-          "publisher": "虚构测试材料",
-          "title": "SYN-TECH-01 · 模拟厂商自测",
-          "publishedAt": "2026-12-25T01:15:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "微光算力实验室发布会模拟技术白皮书 v0.9 基准测试页"
-        },
-        {
-          "id": "syn-tech-02",
-          "canonicalUrl": "https://mock.invalid/SYN-TECH-02",
-          "publisher": "虚构测试材料",
-          "title": "SYN-TECH-02 · 模拟第三方评测",
-          "publishedAt": "2026-12-25T01:15:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "离线测试集《端侧模型独立评测日志 #08》（合成评测记录）"
-        }
-      ],
-      "media": {
-        "kind": "none"
-      },
-      "readingMinutes": 2,
-      "verificationStatus": "synthetic"
-    },
-    {
-      "id": "mock-business",
-      "category": "business",
-      "title": "南汐港试点渡轮阶梯票价与定向补贴券",
-      "summary": "南汐港取消基础渡轮统一票价改为阶梯定价：早晚高峰票价上调、平峰下调，并同步向持证低收入通勤者发放定向电子券；政策预期可能引导部分客流分流，但实际分流效果、基层通勤负担与长期公平性均待验证。",
-      "region": "南汐港",
-      "eventAt": "2026-12-24T21:00:00Z",
-      "publishedAt": "2026-12-25T11:00:00Z",
-      "significance": "长期财政补贴导致渡轮运力老化与高峰严重超载。价格杠杆若能有效削峰填谷，将为后续公交与轨道交通的公共定价改革提供样本。",
-      "sections": [
-        {
-          "heading": "核心事实",
-          "text": "南汐港自由市海风市政交通署结束持续十二年的渡轮“一刀切”低票价政策，即日起在跨海主干线试行分时段阶梯定价：早晚高峰单程票由 3 汐币调至 4.5 汐币，平峰时段降至 2 汐币；同时向持证低收入通勤者按月发放 30 汐币定向电子券。"
-        },
-        {
-          "heading": "为何重要",
-          "text": "长期财政补贴导致渡轮运力老化与高峰严重超载。价格杠杆若能有效削峰填谷，将为后续公交与轨道交通的公共定价改革提供样本。"
-        },
-        {
-          "heading": "反面解释/不确定性",
-          "text": "独立经济研究员周明彻提醒，固定打卡的基层上班族缺乏错峰弹性，涨价压力可能直接转化为生活成本；电子券申领若流程繁琐，还可能出现“最需要补贴的人反而未领到”的执行漏损。"
-        }
-      ],
-      "claims": [
-        {
-          "id": "c-0",
-          "text": "南汐港渡轮高峰票价由 3 汐币调至 4.5 汐币、平峰 2 汐币，低收入发 30 汐币月券",
-          "kind": "fact",
-          "sourceIds": [
-            "syn-biz-01"
-          ],
-          "verification": "synthetic"
-        },
-        {
-          "id": "c-1",
-          "text": "固定打卡人群缺乏错峰弹性，电子券若繁琐可能产生执行漏损",
-          "kind": "fact",
-          "sourceIds": [
-            "syn-biz-02"
-          ],
-          "verification": "synthetic"
-        }
-      ],
-      "sources": [
-        {
-          "id": "syn-biz-01",
-          "canonicalUrl": "https://mock.invalid/SYN-BIZ-01",
-          "publisher": "虚构测试材料",
-          "title": "SYN-BIZ-01 · 模拟官方政策",
-          "publishedAt": "2026-12-25T11:00:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "海风市政交通署 2026 冬季票价试点细则（模拟公文）"
-        },
-        {
-          "id": "syn-biz-02",
-          "canonicalUrl": "https://mock.invalid/SYN-BIZ-02",
-          "publisher": "虚构测试材料",
-          "title": "SYN-BIZ-02 · 模拟专家评论",
-          "publishedAt": "2026-12-25T11:00:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "独立研究员周明彻模拟访谈纪要（2026-12-25 晚间录）"
-        }
-      ],
-      "media": {
-        "kind": "none"
-      },
-      "readingMinutes": 2,
-      "verificationStatus": "synthetic"
-    },
-    {
-      "id": "mock-design",
-      "category": "design",
-      "title": "青屿市将闲置旧邮局改造为“15分钟静音阅览亭”",
-      "summary": "青屿市将 4 座不足 40㎡ 废弃社区邮局改建为无网无插座“静音阅览亭”",
-      "region": "青屿市",
-      "eventAt": "2026-12-23T02:00:00Z",
-      "publishedAt": "2026-12-24T07:40:00Z",
-      "significance": "在高密度城市中，免费且无消费门槛的安静公共空间日益稀缺。微改造模式投入低、工期短，为老旧市政存量设施的活化提供了轻量化思路。",
-      "sections": [
-        {
-          "heading": "核心事实",
-          "text": "青屿城市营造局联合空间设计师陈未央，将老城区 4 座面积不足 40 平方米的废弃社区邮局改建为“静音阅览亭”。亭内不设电源插座与无线网络，仅提供自然采光、木质斜桌与精选纸质期刊，主打午休与通勤间隙的短时专注阅读。"
-        },
-        {
-          "heading": "为何重要",
-          "text": "在高密度城市中，免费且无消费门槛的安静公共空间日益稀缺。微改造模式投入低、工期短，为老旧市政存量设施的活化提供了轻量化思路。"
-        },
-        {
-          "heading": "反面解释/不确定性",
-          "text": "部分社区居民认为，禁网与无插座设计把需要临时处理工作的人群挡在门外，实际使用率可能在新鲜感过后走低；夜间安保与日常清洁的长期运维经费目前也仅覆盖首批六个月试点。"
-        }
-      ],
-      "claims": [
-        {
-          "id": "c-0",
-          "text": "青屿市将 4 座不足 40㎡ 废弃社区邮局改建为无网无插座“静音阅览亭”",
-          "kind": "fact",
-          "sourceIds": [
-            "syn-cul-01"
-          ],
-          "verification": "synthetic"
-        },
-        {
-          "id": "c-1",
-          "text": "首批运维经费仅覆盖 6 个月，部分居民质疑禁网降低实用性",
-          "kind": "fact",
-          "sourceIds": [
-            "syn-cul-02"
-          ],
-          "verification": "synthetic"
-        }
-      ],
-      "sources": [
-        {
-          "id": "syn-cul-01",
-          "canonicalUrl": "https://mock.invalid/SYN-CUL-01",
-          "publisher": "虚构测试材料",
-          "title": "SYN-CUL-01 · 模拟项目档案",
-          "publishedAt": "2026-12-24T07:40:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "青屿城市营造局微改造项目验收简报（合成档案 #2026-44）"
-        },
-        {
-          "id": "syn-cul-02",
-          "canonicalUrl": "https://mock.invalid/SYN-CUL-02",
-          "publisher": "虚构测试材料",
-          "title": "SYN-CUL-02 · 模拟社区反馈",
-          "publishedAt": "2026-12-24T07:40:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "青屿老城区听证会模拟纪要与预算附录（合成材料）"
-        }
-      ],
-      "media": {
-        "kind": "none"
-      },
-      "readingMinutes": 1,
-      "verificationStatus": "synthetic"
-    },
-    {
-      "id": "mock-science",
+      "id": "hubble-magnetic-siphon",
       "category": "science",
-      "title": "雾林海洋研究所记录到深海发光水母的“群体静默”现象",
-      "summary": "850 米深海潜标连续 3 天记录蓝纹灯笼水母在微弱电流波动前约 90 秒同步熄灭荧光",
-      "region": "南汐海沟",
-      "eventAt": "2026-12-22T13:10:00Z",
-      "publishedAt": "2026-12-25T05:20:00Z",
-      "significance": "过往研究多认为深海生物发光主要用于诱捕或防御天敌，此次同步熄灭现象提示部分深海无脊椎动物可能具备感知微弱电磁或水压前兆的群体协同机制。",
+      "title": "一颗恒星正在“吸走”行星的大气",
+      "summary": "哈勃望远镜看见近邻行星逃逸的氢并未单纯向外飘散，反而高速流向它的恒星。研究团队提出磁场导流机制，揭示年轻行星演化的一条新路径。",
+      "eventAt": "2026-12-24",
+      "publishedAt": "2026-12-26T08:05:38Z",
+      "region": "DS Tucanae A 系统／天文学",
+      "significance": "它改变了我们对部分年轻行星如何失去大气的理解，使恒星磁场在行星演化中的作用更值得研究。",
       "sections": [
         {
-          "heading": "核心事实",
-          "text": "雾林海洋研究所学者陆知微团队在南汐海沟 850 米深处布设的无干扰潜标，连续三天捕捉到数十只蓝纹灯笼水母在海底微弱电流波动前约 90 秒同时熄灭生物荧光，并在波动结束后逐步恢复发光。"
+          "heading": "看到了什么",
+          "text": "如果一颗行星正在失去大气，你可能以为气体只会被恒星风推向太空。但 NASA 与 ESA 在12月24日共同公布的一项哈勃研究指向另一种情形：围绕年轻类太阳恒星运行的 DS Tucanae A b，有氢气以约每秒100至400公里朝恒星方向运动。"
         },
         {
-          "heading": "为何重要",
-          "text": "过往研究多认为深海生物发光主要用于诱捕或防御天敌，此次同步熄灭现象提示部分深海无脊椎动物可能具备感知微弱电磁或水压前兆的群体协同机制。"
+          "heading": "为什么向内流",
+          "text": "研究者利用多年紫外观测识别氢气运动信号，并与模型比较。它们提出一种解释：部分逃逸气体受到恒星磁场约束，沿磁力线被引向恒星，像沿着看不见的轨道流动。"
         },
         {
-          "heading": "反面解释/不确定性",
-          "text": "目前观测样本仅来自单一海沟的三次记录，尚未排除潜标自身金属外壳在洋流变化时产生微弱噪点从而惊扰水母的可能；团队已声明在完成跨海域对照实验前，暂不将其视为普遍生物规律。"
+          "heading": "为什么值得关注",
+          "text": "这不是拍到一条肉眼可见的气流。证据来自光谱与运动速度，磁场导流是与观测相符的模型解释，而非所有年轻行星都必然发生的过程。后续仍需更多系统的观测来判断它究竟多常见。"
         }
       ],
       "claims": [
         {
-          "id": "c-0",
-          "text": "850 米深海潜标连续 3 天记录蓝纹灯笼水母在微弱电流波动前约 90 秒同步熄灭荧光",
-          "kind": "fact",
+          "id": "c-flow",
+          "text": "哈勃观测到约100至400公里每秒朝向恒星的氢气运动。",
           "sourceIds": [
-            "syn-sci-01"
+            "s-nasa",
+            "s-esa"
           ],
-          "verification": "synthetic"
+          "kind": "fact",
+          "verification": "verified"
         },
         {
-          "id": "c-1",
-          "text": "单一海沟样本未排除潜标金属外壳扰动，暂不视为普遍规律",
-          "kind": "fact",
+          "id": "c-model",
+          "text": "磁场导流是研究团队比较观测和模型后提出的解释。",
           "sourceIds": [
-            "syn-sci-02"
+            "s-nasa",
+            "s-esa"
           ],
-          "verification": "synthetic"
+          "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c-scope",
+          "text": "这一机制在其他行星系统中是否普遍，尚需进一步观测。",
+          "sourceIds": [
+            "s-nasa",
+            "s-esa"
+          ],
+          "kind": "uncertain",
+          "verification": "verified"
         }
       ],
       "sources": [
         {
-          "id": "syn-sci-01",
-          "canonicalUrl": "https://mock.invalid/SYN-SCI-01",
-          "publisher": "虚构测试材料",
-          "title": "SYN-SCI-01 · 模拟初步观测",
-          "publishedAt": "2026-12-25T05:20:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "雾林海洋研究所内部观测简报（合成预印本摘要 #WL-850）"
+          "id": "s-nasa",
+          "canonicalUrl": "https://science.nasa.gov/missions/hubble/nasas-hubble-telescope-spots-host-star-stripping-planets-atmosphere/",
+          "publisher": "NASA Hubble Mission Team",
+          "title": "NASA’s Hubble Telescope Spots Host Star Stripping Planet’s Atmosphere",
+          "publishedAt": "2026-12-24",
+          "retrievedAt": "2026-12-26T07:08:33Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）紫外观测显示 DS Tucanae A b 的氢气以每秒约100—400公里趋向恒星；团队结合模型，将这一方向解释为恒星磁场对逃逸大气的导流。",
+          "sourceStatus": "checked"
         },
         {
-          "id": "syn-sci-02",
-          "canonicalUrl": "https://mock.invalid/SYN-SCI-02",
-          "publisher": "虚构测试材料",
-          "title": "SYN-SCI-02 · 模拟局限声明",
-          "publishedAt": "2026-12-25T05:20:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "学者陆知微团队方法论局限说明（同上合成预印本第 4 段）"
+          "id": "s-esa",
+          "canonicalUrl": "https://esahubble.org/news/heic2615/",
+          "publisher": "ESA/Hubble",
+          "title": "Hubble spots host star stripping planet’s atmosphere",
+          "publishedAt": "2026-12-24",
+          "retrievedAt": "2026-12-26T07:08:37Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）该联合任务发布与 NASA 描述同一研究、同一观测团队及同一物理机制，研究为期多年，报告发表日为12月24日。",
+          "sourceStatus": "checked"
+        }
+      ],
+      "media": {
+        "kind": "licensed",
+        "url": "https://cdn.esahubble.org/archives/images/screen/heic2615a.jpg",
+        "alt": "艺术家概念图：行星逃逸的气体沿恒星磁场向恒星流动，非实拍",
+        "source": "https://esahubble.org/images/heic2615a/",
+        "rights": "CC-BY-4.0",
+        "credit": "NASA, ESA, R. Crawford (STScI)",
+        "aiDisclosure": ""
+      },
+      "readingMinutes": 2,
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "ny-data-centers",
+      "category": "tech",
+      "title": "纽约给大型数据中心扩建踩下刹车",
+      "summary": "纽约州已签署负责任数据中心发展法。州参议员称，新增大型项目的建设限制拟延至2027年底，部分协商调整仍需后续立法。算力投资不再只看服务器和资本，也要回答电费、地方社区如何受益。",
+      "eventAt": "2026-12-23",
+      "publishedAt": "2026-12-26T08:05:38Z",
+      "region": "美国／纽约州",
+      "significance": "这为观察人工智能基础设施的地方治理提供一个具体案例：更高的算力需求究竟如何与供电及社区利益相协调。",
+      "sections": [
+        {
+          "heading": "发生了什么",
+          "text": "12月24日，纽约州参议员 Kristen Gonzalez 在官网声明，州长于前一晚签署了负责任数据中心发展法（A11560）。参议员和12月25日《卫报》均称，新建大型数据中心的建设限制将延至2027年底，并涉及社区收益安排。当地媒体引用州长批准备忘录指出，部分协商调整仍需后续立法，不能当成已经生效的全部细节。"
+        },
+        {
+          "heading": "为什么重要",
+          "text": "数据中心是数字服务的底层设施。项目投资可以给地方带来收入和业务机会，但新增电力及基础设施成本若通过公共资费分摊，实际负担可能落在既未投资、也未直接受益的居民身上。分摊方式取决于当地规则和具体合同。"
+        },
+        {
+          "heading": "接下来观察什么",
+          "text": "重点不是一句支持或反对 AI，而是建设限制如何执行、开发方支付哪些成本、社区能得到哪些可核查的回馈。法案签署是制度变化，不等于这些效果已经实现。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-law",
+          "text": "纽约州参议员 Kristen Gonzalez 在12月24日官网声明中确认 A11560 于前一晚（12月23日）获州长签署。",
+          "sourceIds": [
+            "s-ny"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-limit",
+          "text": "州参议员12月24日声明及《卫报》12月25日报道建设限制拟延续至2027年底并涉及社区收益；当地媒体指出部分协商调整仍需后续立法。",
+          "sourceIds": [
+            "s-ny",
+            "s-ny-report",
+            "s-ny-amendment"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-cost",
+          "text": "若新增设施成本被公共资费分摊，非直接受益者可能承担部分成本；结果取决于规则及合同。",
+          "sourceIds": [
+            "s-ny-report",
+            "s-ny"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c-effect",
+          "text": "实际执行与成本、社区回馈效果仍待观察。",
+          "sourceIds": [
+            "s-ny",
+            "s-ny-report"
+          ],
+          "kind": "uncertain",
+          "verification": "verified"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s-ny",
+          "canonicalUrl": "https://www.nysenate.gov/newsroom/press-releases/2026/kristen-gonzalez/statement-senator-kristen-gonzalez-signing",
+          "publisher": "New York State Senate — Senator Kristen Gonzalez",
+          "title": "Statement from Senator Kristen Gonzalez on the Signing of the Responsible Data Center Development Act",
+          "publishedAt": "2026-12-24",
+          "retrievedAt": "2026-12-26T08:03:08Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）法案牵头人12月24日官网声明称 A11560 前一晚获州长签署，并提到建设限制延续至2027年底、公众听证、社区收益协议及新的用电客户分类。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s-ny-report",
+          "canonicalUrl": "https://www.theguardian.com/us-news/2026/dec/25/new-york-kathy-hochul-datacenters",
+          "publisher": "The Guardian",
+          "title": "New York governor extends moratorium on datacenters until end of 2027",
+          "publishedAt": "2026-12-25",
+          "retrievedAt": "2026-12-26T07:08:47Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（中文摘意）报道指出大型新数据中心建设限制延至2027年底，并涉及社区收益、成本和后续监管；它记录报道时点，非正式签署时间。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s-ny-amendment",
+          "canonicalUrl": "https://www.fingerlakes1.com/2026/12/24/hochul-signs-data-center-law-protections-limitations/",
+          "publisher": "FingerLakes1.com",
+          "title": "Hochul signs data center law: What it protects, and what it leaves open",
+          "publishedAt": "2026-12-24",
+          "retrievedAt": "2026-12-26T08:03:34Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（中文摘意）12月24日报道引用官方行动记录和州长批准备忘录，说明法案已于前一天签署；部分经过协商的调整仍须立法，不是全部随签署直接生效。",
+          "sourceStatus": "checked"
         }
       ],
       "media": {
         "kind": "none"
       },
       "readingMinutes": 2,
-      "verificationStatus": "synthetic"
+      "verificationStatus": "verified"
     },
     {
-      "id": "mock-games",
-      "category": "games",
-      "title": "星磐工作室新作《雾港邮差》引入“无清单”探索模式",
-      "summary": "《雾港邮差》移除小地图问号、任务清单与签到，单周目约 6 小时",
-      "region": "雾港（游戏场景）",
-      "eventAt": "2026-12-24T10:00:00Z",
-      "publishedAt": "2026-12-25T03:00:00Z",
-      "significance": "近年来开放世界与长线服务型游戏普遍存在“清单式打工疲劳”，《雾港邮差》尝试通过减少界面提示与数值焦虑，探索更克制、尊重玩家注意力的交互体验。",
+      "id": "nz-lamb-tariff",
+      "category": "business",
+      "title": "羊肉进口配额，为何让新西兰反对美国关税建议？",
+      "summary": "美国国际贸易委员会三名委员12月23日建议对羊肉进口采用四年分档关税配额，新西兰部长次日明确反对。这仍只是提交总统的建议，并非已生效关税。",
+      "eventAt": "2026-12-23",
+      "publishedAt": "2026-12-26T08:05:38Z",
+      "region": "美国／新西兰／澳大利亚",
+      "significance": "一个可理解贸易政策的案例：同一份配额安排如何试图保护国内生产，又可能改变出口商和消费者的预期。",
       "sections": [
         {
-          "heading": "核心事实",
-          "text": "独立团队星磐互动工作室发布叙事解谜游戏《雾港邮差》试玩版。制作人顾景行介绍，本作彻底移除了小地图问号、任务清单与每日签到奖励，玩家需依靠街角路牌、电台广播与居民口述线索拼凑送信路线，单周目时长约 6 小时。"
+          "heading": "建议是什么",
+          "text": "美国国际贸易委员会在12月23日公布三名委员提出的措施建议：未来四年，进口羊肉按照数量分三个关税档位，税率依次为12.5%、22%和30%；建议配额内分配为澳大利亚73%、新西兰26%、其他来源1%。这些数字是建议方案，不代表新税已实施。"
         },
         {
-          "heading": "为何重要",
-          "text": "近年来开放世界与长线服务型游戏普遍存在“清单式打工疲劳”，《雾港邮差》尝试通过减少界面提示与数值焦虑，探索更克制、尊重玩家注意力的交互体验。"
+          "heading": "为什么新西兰反对",
+          "text": "新西兰贸易部长12月24日回应，认为增加关税可能使其牧民面对更大的销售压力，也可能使美国消费者付出更高价格。美国方面提出救济建议，是为了支持本国产业恢复竞争能力。两方都在说明可能的利益和成本，而不代表效果已经发生。"
         },
         {
-          "heading": "反面解释/不确定性",
-          "text": "试玩反馈呈现明显两极分化：习惯清晰指引的玩家在首小时即出现迷路与挫败感；在竞争激烈的独立游戏市场中，缺少强留存与社交传播设计也可能限制其商业转化。"
+          "heading": "接下来观察什么",
+          "text": "最终是否提供进口救济、使用何种措施以及适用幅度，仍由美国总统决定。应区分建议、最终决定、生效和实测价格反应四个阶段，不能将潜在成本提前当成事实。"
         }
       ],
       "claims": [
         {
-          "id": "c-0",
-          "text": "《雾港邮差》移除小地图问号、任务清单与签到，单周目约 6 小时",
-          "kind": "fact",
+          "id": "c-proposal",
+          "text": "USITC 三名委员建议四年期分档配额，税率12.5%、22%、30%，建议配额内国别份额73%、26%、1%。",
           "sourceIds": [
-            "syn-ent-01"
+            "s-usitc"
           ],
-          "verification": "synthetic"
+          "kind": "fact",
+          "verification": "verified"
         },
         {
-          "id": "c-1",
-          "text": "试玩反馈两极分化，部分玩家首小时迷路产生挫败感",
-          "kind": "fact",
+          "id": "c-reaction",
+          "text": "新西兰部长12月24日反对建议，认为其可能增加牧民及美国消费者负担。",
           "sourceIds": [
-            "syn-ent-02"
+            "s-nz"
           ],
-          "verification": "synthetic"
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-status",
+          "text": "总统负责最后措施及幅度的决定；此时不是已实施政策。",
+          "sourceIds": [
+            "s-usitc",
+            "s-nz"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-price",
+          "text": "实际传导至零售价格的幅度待政策和市场变化验证。",
+          "sourceIds": [
+            "s-usitc",
+            "s-nz"
+          ],
+          "kind": "uncertain",
+          "verification": "verified"
         }
       ],
       "sources": [
         {
-          "id": "syn-ent-01",
-          "canonicalUrl": "https://mock.invalid/SYN-ENT-01",
-          "publisher": "虚构测试材料",
-          "title": "SYN-ENT-01 · 模拟官方介绍",
-          "publishedAt": "2026-12-25T03:00:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "星磐互动工作室试玩版说明文档（合成开发日志 #12）"
+          "id": "s-usitc",
+          "canonicalUrl": "https://www.usitc.gov/press_room/news_release/2026/er1223_69710.htm",
+          "publisher": "US International Trade Commission",
+          "title": "USITC Announces Remedy Recommendations in Global Safeguard Investigation on Lamb Meat",
+          "publishedAt": "2026-12-23",
+          "retrievedAt": "2026-12-26T07:08:51Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）三名委员建议总统采用四年期分档进口关税配额，档位税率12.5%、22%、30%，建议配额内分配澳73%、新26%、其余1%；总统负责最终决定。",
+          "sourceStatus": "checked"
         },
         {
-          "id": "syn-ent-02",
-          "canonicalUrl": "https://mock.invalid/SYN-ENT-02",
-          "publisher": "虚构测试材料",
-          "title": "SYN-ENT-02 · 模拟用户反馈",
-          "publishedAt": "2026-12-25T03:00:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "模拟玩家试玩问卷汇总（样本量 N=120，合成测试数据）"
+          "id": "s-nz",
+          "canonicalUrl": "https://beehive.govt.nz/release/statement-trade-and-investment-minister-todd-mcclay-us-lamb-tariffs",
+          "publisher": "New Zealand Government — Trade and Investment Minister",
+          "title": "Statement from Trade and Investment Minister Todd McClay on US lamb tariffs",
+          "publishedAt": "2026-12-24",
+          "retrievedAt": "2026-12-26T07:08:56Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）新西兰部长反对建议，认为可能提高当地牧民与美国消费者负担；强调尚非最终结果。",
+          "sourceStatus": "checked"
         }
       ],
       "media": {
         "kind": "none"
       },
-      "readingMinutes": 1,
-      "verificationStatus": "synthetic"
+      "readingMinutes": 2,
+      "verificationStatus": "verified"
     },
     {
-      "id": "mock-deep",
-      "category": "deep",
-      "title": "为什么“低价或免费”的公共服务，常常越补贴越难用？——从南汐港渡轮看公共资源定价与排队机制",
-      "summary": "拥堵外部性、非价格配给、激励不对称与公共定价四步判断法",
-      "region": "南汐港",
-      "eventAt": "2026-12-24T21:00:00Z",
-      "publishedAt": "2026-12-25T11:00:00Z",
-      "significance": "理解公共资源定价的代价与分配",
+      "id": "boj-bond-liquidity",
+      "category": "business",
+      "title": "日本央行减买国债后，市场为何可能更容易定价？",
+      "summary": "日本央行12月24日发布的座谈纪要记录了部分市场参与者对减购债后流动性改善的判断。这是市场意见，不是央行宣布了新的利率政策。",
+      "eventAt": "2026-12-24",
+      "publishedAt": "2026-12-26T08:05:38Z",
+      "region": "日本／国债市场",
+      "significance": "比盯着利率一个数字更有用的是理解交易流动性与价格发现：它们决定市场价格能否及时反映信息。",
       "sections": [
         {
-          "heading": "延伸机制分析",
-          "text": "性质说明：本篇结合本期虚构案例（南汐港渡轮）与通用经济学基础概念（拥堵外部性、激励相容、非价格配给）进行科普分析。虚构案例与数据仅作说明载体，机制原理属于公共经济学的常规分析视角。\n\n在日常生活里，人们对公共交通、公立医院号源、热门公园门票或公共停车位，往往有一种直觉期待：既然带有公共属性，价格就该越低越好，甚至干脆免费。但现实中，许多维持超低价或免费供给的公共服务，却反复陷入同一种困境——高峰期排长队、体验持续恶化、黄牛或关系户乘虚而入，而运营方却连年亏损、无力维护设备。本期南汐港渡轮从“统一低票价”转向“分时段阶梯票价＋定向补贴”，恰好提供了一个观察这一机制的切口。"
+          "heading": "纪要谈了什么",
+          "text": "日本央行金融市场部门12月24日公布第25轮债券市场小组会议纪要。会议实际召开于12月7日和8日。部分参会者认为，随着央行减少购债、市场可交易的日本国债增多，交易流动性和市场功能有所改善，价格也更容易反映经济基本面及政策预期。"
         },
         {
-          "heading": "一、核心机制：低价与稀缺叠加时，分配规则如何切换",
-          "text": "稀缺公共资源需要通过特定规则分配给需求者。当供给容量在短期内相对固定、价格低于供需均衡水平，且需求对价格或时段具有一定弹性时，超额需求才容易引发明显拥挤或排队；若平时容量充裕、需求平稳，低价本身并不会必然导致排队。一旦出现持续超额需求，除了价格调节外，公共部门还常借助预约制、抽签、特定人群优先权、时段限流或直接扩充供给等程序性配给方式来维持秩序；只有在规则缺位或执行失灵时，分配才容易滑向无序排队、拼信息渠道甚至灰色加价。\n\n在比较“货币定价”与“排队配给”时，需要区分资金转移、分配效应与真实资源的机会成本。乘客多支付的票款在名义上属于货币转移，但并不自动等同于净效率增益：收费系统的建设运维、补贴审核管理都会消耗真实资源，且不同收入群体对同一笔支出的边际感受差异显著。同样，排队虽然通常意味着较高的时间机会成本，但在部分场景下也并非一概“纯浪费”——对时间充裕、现金紧张的群体而言，用时间换取低价有时反而是其自我筛选的现实选择。公共经济学讨论拥堵外部性时，关注的正是满载边缘新增使用者给整船人带来的额外延误，以及如何在效率损耗与分配公平之间权衡。"
+          "heading": "机制如何理解",
+          "text": "这可以理解为在其他条件相同的情况下，可交易券种和交易对手增加，买卖双方更容易形成成交，市场价格也更有机会反映不同投资者的判断。但这一机制并非保证每一期限的债券都会同样好交易，交易条件还会随风险与供需变化。"
         },
         {
-          "heading": "二、利益与激励：为什么各方对“涨价＋补贴”常常本能抵触？",
-          "text": "既然分时段定价在理论上能减少纯损耗，为什么在公共讨论中依然阻力重重？关键在于不同群体的激励结构与感受不对称。\n\n对普通通勤者而言，涨价是立刻发生、清晰可见的现金流出，而“减少排队时间”“未来船况改善”或“补贴定向覆盖弱势群体”则是延迟兑现且受执行质量影响的承诺。公众对调价的审慎态度，往往与治理透明度直接相关：多收的票款究竟用于运力维护、安全升级还是定向补贴，需要依赖公开账本与审计约束，而非抽象假设。对政策制定者与运营机构而言，统一低价是否财务可持续、财政补贴是否伴随管理低效，同样不能一概而论——在预算约束清晰、绩效考核透明且客流结构匹配的制度设计下，低价与补贴未必导致效率滑坡；反之，若缺乏公开数据与问责机制，无论涨价还是补贴都可能出现激励错位。"
-        },
-        {
-          "heading": "三、重要反例：什么时候“免费或统一低价”反而更合理？",
-          "text": "把一切公共服务都推向市场化动态定价，同样会走向另一个极端。至少在三种情形下，统一低价甚至免费是更优选择：\n\n第一，边际拥堵成本极低的基础服务。例如非高峰期的社区阅览亭、基础公共照明或线上公开政务资料，多一个人使用几乎不会挤占他人体验，此时强行收费不仅增加管理与结算成本，还会不必要地抑制公共福祉。 第二，具有强正外部性的底线保障。像基础疫苗接种、义务教育或应急救助，一个人享受到服务会让整个社区更安全、更稳定，定价门槛反而会制造更大的长期社会风险。 第三，补贴执行成本过高、难以精准识别弱势群体时。正如研究员周明彻在南汐港案例中指出的，如果申领电子券需要繁琐证明，导致真正困难的老人或零工群体被挡在门外，那么“先涨价再补贴”在纸面上很美，在现实中却可能变成变相的累退负担。"
-        },
-        {
-          "heading": "四、实用判断方法：面对公共定价争议时的四步自检",
-          "text": "以后在新闻或日常城市生活中再遇到“某项公共服务该不该涨价、限流或免费”的争论，可以用四个问题快速校准自己的判断，避免被单一情绪带偏：\n\n- 看瓶颈：当前痛点是“资金不足以扩充供给”，还是“高峰需求持续超过物理容量上限”？如果是后者，单纯维持低价往往难以缓解拥挤，通常需要结合错峰定价、预约分流、优先权规则或增投运力综合应对。\n- 看弹性：使用者能不能真的错峰或换替代品？早高峰固定打卡的上班族弹性极低，若没有同步的替代运力或定向补偿，单纯提价很难分流。\n- 看流向：多收的钱有没有被锁定用于改善同一项服务或定向补贴？缺乏公开账本的提价，很难建立信任。\n- 看摩擦：配套的减免或补贴机制是否足够“免申即享”？任何把弱势群体推入复杂审批流程的补偿方案，都要在评估效果时打折扣。\n\n理解这套机制的价值，不在于让我们变得冷酷地只谈效率，而在于看清一个朴素的事实：稀缺不会因为善意而消失。真正成熟的公共选择，往往不是在“绝对免费”和“完全商业化”之间二选一，而是在清楚代价归谁承担的前提下，把有限的资源尽量交到最需要、也最能发挥效用的地方。"
+          "heading": "需要注意什么",
+          "text": "纪要记录的是市场参与者的观点，不能据此推断央行作出了新的利率决定，也不能把流动性改善等同于债券价格必然上涨。"
         }
       ],
       "claims": [
         {
-          "id": "c-0",
-          "text": "拥堵外部性、非价格配给、激励不对称与公共定价四步判断法",
-          "kind": "analysis",
+          "id": "c-minutes",
+          "text": "12月24日纪要记录了12月7日至8日会议以及市场参与者意见。",
           "sourceIds": [
-            "concept-econ-01"
+            "s-boj"
           ],
-          "verification": "synthetic"
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-market-view",
+          "text": "部分参与者认为减少购债后市场功能、流动性及价格发现有所改善。",
+          "sourceIds": [
+            "s-boj"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-mechanism",
+          "text": "若其他条件相同，更多可交易供应及交易对手可能改善成交及定价，非普遍保证。",
+          "sourceIds": [
+            "s-boj"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c-policy-boundary",
+          "text": "本文件为市场小组会议纪要，不构成新利率政策决定。",
+          "sourceIds": [
+            "s-boj"
+          ],
+          "kind": "fact",
+          "verification": "verified"
         }
       ],
       "sources": [
         {
-          "id": "concept-econ-01",
-          "canonicalUrl": "https://mock.invalid/CONCEPT-ECON-01",
-          "publisher": "虚构测试材料",
-          "title": "CONCEPT-ECON-01 · 事实教育性概念",
-          "publishedAt": "2026-12-25T11:00:00Z",
-          "retrievedAt": "2026-12-26T04:55:00Z",
-          "type": "synthetic",
-          "sourceStatus": "synthetic",
-          "evidenceExcerpt": "公共经济学通用教育性概念（非新闻事实，不对应真实事件）"
+          "id": "s-boj",
+          "canonicalUrl": "https://www.boj.or.jp/en/paym/bond/mbond_list/mbond261224.pdf",
+          "publisher": "Bank of Japan, Financial Markets Department",
+          "title": "Minutes of the 25th Round of the Bond Market Group Meetings",
+          "publishedAt": "2026-12-24",
+          "retrievedAt": "2026-12-26T07:09:00Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）纪要列12月7日与8日会议，参与者讨论央行减少购债后市场可交易债券量、流动性及价格发现有所改善等观点，也谈及市场功能差异及波动。",
+          "sourceStatus": "checked"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 2,
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "deep-ai-public-cost",
+      "category": "deep",
+      "title": "AI算力扩张，公共资源成本应由谁承担？",
+      "summary": "借纽约数据中心新规，拆解算力投资为什么会牵涉公共资源、谁承担新增成本，以及居民有哪些可复用的判断问题。",
+      "eventAt": "2026-12-23",
+      "publishedAt": "2026-12-26T08:05:38Z",
+      "region": "美国纽约州／公共治理机制",
+      "significance": "帮助读者分清投资、公共资源和社区利益之间的不同层次，避免把复杂政策讨论变成支持或反对科技的情绪选择。",
+      "sections": [
+        {
+          "heading": "一、先分清投资是什么，公共资源又是什么",
+          "text": "纽约州已签署针对数据中心发展的法律。州参议员和《卫报》随后介绍新建大型项目建设限制及社区收益安排；当地媒体指出，部分协商调整仍需后续立法。这个案例不应该只理解为地方政府对人工智能的态度。数据中心和电网是两类不同的资产：企业投资机房、服务器等运营设施；电网、输配电连接等则依赖系统规划和不同主体的协作。新项目的投资越多，并不意味着所有公共供给也已同步增加。若所在区域还有富余容量，接入可能较顺利；如果新增需求超过当时的承载能力，是否扩建、由谁承担成本以及建设周期都会进入讨论。政策争议的关键因此不是否认新技术的价值，而是当私人的投资使用共享基础设施时，怎样安排成本和收益才合理。"
+        },
+        {
+          "heading": "二、核心机制：成本可能分开，也可能被共同承担",
+          "text": "假设有一个大型设施，它的建设预算已经确定，但供电接入还需要额外投资。直接由开发者承担时，项目方更有动力评估选址是否合适，避免把不必要成本留给居民。如果全部通过共同的网络资费回收，新增负担就可能由其他使用者分担。不过，不能由此认为任何公共投入都在补贴企业：假如这些设施对许多用户都提供可靠性收益，或者新增收入足以覆盖长期投资，允许合理分摊也可能有公共价值。实际结果还取决于合同期限、监管规则和可替代方案。只看企业宣布的投资金额或社会总用电量，无法判定谁得利、谁承担了风险。应该追踪明确的义务、费用安排和账本，而不是从单一数据推断完整因果。"
+        },
+        {
+          "heading": "三、为何政府、开发者与社区会有不同判断",
+          "text": "一个地方政府希望吸引投资并增加稳定的财政和经济机会；企业希望建设周期与经营成本有可预期性；居民更关心日常公共服务质量、生活成本和设施对周边的影响。三个目标不必然冲突，但收益和成本发生在不同地点、不同时间，也可能由不同的人承担。开发项目在建设阶段产生的临时岗位和持续运营阶段的岗位不一样；承诺的社区收益与最终得到的社区收益也不一样。反过来，若某地区本身具备供给优势，项目可使用闲置容量、开发者另行承担所需投资，居民也可能得到实质性的回报。在没有具体执行数据时，不应预设数据中心一定让居民更穷，也不能把任何项目都等同于无代价的繁荣。"
+        },
+        {
+          "heading": "四、面对类似政策，问这四个问题",
+          "text": "第一，成本怎么分摊？不要只看项目总投资，要问新增连接与扩容由谁支付，哪些成本按合同由开发者承担，哪些从公共资费回收。第二，长期就业是什么？区分施工阶段短期岗位、稳定运营岗位以及可能的供应链机会，问有无可核验的承诺。第三，环保约束如何执行？了解实际能源来源、当地容量和适用规则，问监测、信息披露与违规处置是否能落地，而非仅靠目标数字。第四，社区回馈怎么证明？问收益承诺有没有具体对象、期限、执行主体与公开核查方式。如果一种安排只能说出很大的投入和很美好的目标，却无法回答这四个问题，就暂时不能判断其净效果。反之，一套明确的责任与证据机制，能让讨论从抽象立场回到可比较的实际方案。"
+        },
+        {
+          "heading": "五、把判断留给后续事实",
+          "text": "纽约立法行动能确认的是制度发生变化，不是已经出现的就业、电费或环保改善。建设限制也有潜在代价，例如某些有经济价值的项目可能推迟，成本或投资活动可能迁移到别处；实际影响仍取决于替代地点、能源供应与执行细节。今后遇到一种看似非此即彼的争议，可以先画出受益者、付费者、决策者三类角色，再看看他们面对的时间和风险是否一致。这个方法不只适用于 AI 基础设施，也适用于城市大型公共设施和其他共享资源配置。我们真正要看的是可验证的条件与安排，而不是把任何技术或公共政策简单贴上好坏标签。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-context",
+          "text": "A11560 已获签署；州参议员与《卫报》介绍大型数据中心建设限制拟延续及社区要求，当地媒体指出部分协商调整仍需后续立法。",
+          "sourceIds": [
+            "s-ny",
+            "s-ny-report",
+            "s-ny-amendment"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-resource",
+          "text": "若新增需求超过承载与连接容量，资源扩容及成本分配成为治理问题；若存在富余容量，影响可能不同。",
+          "sourceIds": [
+            "s-ny-report",
+            "s-ny"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c-incentives",
+          "text": "在不同费用回收方式、合同及监管条件下，成本分配和激励会改变；不是对纽约效果的实证结论。",
+          "sourceIds": [
+            "s-ny-report",
+            "s-ny"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c-community",
+          "text": "短期建设就业、长期运营岗位、社区实际回馈需要分别核查；此处为分析框架非实际结果。",
+          "sourceIds": [
+            "s-ny-report",
+            "s-ny"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c-four-questions",
+          "text": "成本分摊、就业、环保和社区回馈四项构成可迁移判断框架，不保证具体项目结论。",
+          "sourceIds": [
+            "s-ny-report",
+            "s-ny"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c-outcome",
+          "text": "法案实际效果、代价或项目迁移尚需后续可核验数据。",
+          "sourceIds": [
+            "s-ny",
+            "s-ny-report"
+          ],
+          "kind": "uncertain",
+          "verification": "verified"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s-ny",
+          "canonicalUrl": "https://www.nysenate.gov/newsroom/press-releases/2026/kristen-gonzalez/statement-senator-kristen-gonzalez-signing",
+          "publisher": "New York State Senate — Senator Kristen Gonzalez",
+          "title": "Statement from Senator Kristen Gonzalez on the Signing of the Responsible Data Center Development Act",
+          "publishedAt": "2026-12-24",
+          "retrievedAt": "2026-12-26T08:03:08Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）法案牵头人12月24日官网声明称 A11560 前一晚获州长签署，并提到建设限制延续至2027年底、公众听证、社区收益协议及新的用电客户分类。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s-ny-report",
+          "canonicalUrl": "https://www.theguardian.com/us-news/2026/dec/25/new-york-kathy-hochul-datacenters",
+          "publisher": "The Guardian",
+          "title": "New York governor extends moratorium on datacenters until end of 2027",
+          "publishedAt": "2026-12-25",
+          "retrievedAt": "2026-12-26T07:08:47Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（中文摘意）报道指出大型新数据中心建设限制延至2027年底，并涉及社区收益、成本和后续监管；它记录报道时点，非正式签署时间。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s-ny-amendment",
+          "canonicalUrl": "https://www.fingerlakes1.com/2026/12/24/hochul-signs-data-center-law-protections-limitations/",
+          "publisher": "FingerLakes1.com",
+          "title": "Hochul signs data center law: What it protects, and what it leaves open",
+          "publishedAt": "2026-12-24",
+          "retrievedAt": "2026-12-26T08:03:34Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（中文摘意）12月24日报道引用官方行动记录和州长批准备忘录，说明法案已于前一天签署；部分经过协商的调整仍须立法，不是全部随签署直接生效。",
+          "sourceStatus": "checked"
         }
       ],
       "media": {
         "kind": "none"
       },
       "readingMinutes": 6,
-      "verificationStatus": "synthetic"
+      "verificationStatus": "verified"
     }
   ],
   "coverage": {
-    "world": 1,
+    "world": 0,
     "tech": 1,
-    "business": 1,
-    "design": 1,
+    "business": 2,
+    "design": 0,
     "science": 1,
-    "games": 1
+    "games": 0
   },
-  "readingMinutes": 10
+  "readingMinutes": 8
 }

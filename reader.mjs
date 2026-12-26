@@ -12,7 +12,14 @@
 
 const CURRENT_DATA_PATH = './data/current.json';
 const ARCHIVES_DATA_PATH = './data/archives.json';
+const MEDIA_MAP_PATH = './data/media-map.json';
+const PREVIEW_META_PATH = './data/preview-meta.json';
+const PRIVATE_TRIAL_LABEL = '私有试读 · 未发布';
+// Only verified runtime issue objects can receive this label; JSON/localStorage cannot set it.
+const verifiedPrivateTrials = new WeakSet();
 const ARCHIVE_ISSUE_RE = /^\.\/data\/issues\/\d{4}-\d{2}-\d{2}\.json$/;
+const MEDIA_LOCAL_PATH_RE = /^\.\/media\/[A-Za-z0-9_-]+\.(?:webp|jpg|jpeg|png|avif)$/;
+const MAX_HOME_IMAGES = 5;
 
 const STORAGE_KEYS = {
   read: 'wm.p2.readArticles.v1',
@@ -51,6 +58,10 @@ const state = {
   archives: null,
   archivesLoading: false,
   archivesError: null,
+
+  mediaMapState: 'idle', // 'idle' | 'loading' | 'ready' | 'error'
+  mediaMapByKey: new Map(),
+  mediaMapPromise: null,
 
   route: { view: 'tab', tab: 'today', issueId: null, articleId: null },
   lastTab: 'today',
@@ -340,7 +351,7 @@ function isAllowedDataPath(path) {
   return ARCHIVE_ISSUE_RE.test(path);
 }
 
-async function fetchJsonStrict(path) {
+async function fetchDataResponseStrict(path) {
   if (!isAllowedDataPath(path)) {
     throw new Error('不允许的数据路径');
   }
@@ -348,7 +359,43 @@ async function fetchJsonStrict(path) {
   if (!res.ok) {
     throw new Error(`数据请求失败（HTTP ${res.status}）`);
   }
-  return res.json();
+  return res;
+}
+
+async function fetchJsonStrict(path) {
+  return (await fetchDataResponseStrict(path)).json();
+}
+
+async function verifyPrivateTrial(issue, rawBytes) {
+  if (issue.status !== 'draft' || issue.schemaVersion !== 1 ||
+      !Number.isInteger(issue.revision) || issue.revision < 1 ||
+      !globalThis.crypto?.subtle) return false;
+  try {
+    const res = await fetch(PREVIEW_META_PATH, { credentials: 'same-origin', redirect: 'error' });
+    if (!res.ok) return false;
+    const meta = await res.json();
+    if (!meta || typeof meta !== 'object' || Array.isArray(meta) ||
+        meta.schemaVersion !== 1 || meta.issueId !== issue.id || meta.revision !== issue.revision ||
+        meta.status !== 'reviewed-trial-not-published' || meta.label !== PRIVATE_TRIAL_LABEL ||
+        typeof meta.checksum !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(meta.checksum)) return false;
+    const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', rawBytes));
+    const checksum = 'sha256:' + Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    return checksum === meta.checksum;
+  } catch {
+    // Optional metadata is never an obstacle to reading a truthful draft.
+    return false;
+  }
+}
+
+function issueDisplayStatus(issue) {
+  if (issue.status === 'draft' && verifiedPrivateTrials.has(issue)) return 'private-trial';
+  return ['draft', 'synthetic', 'published'].includes(issue.status) ? issue.status : '';
+}
+
+function hasVerifiedTrialForEntry(issueId, revision, path) {
+  const cached = state.issueCache.get(issueId);
+  return !!cached && cached.path === path && cached.issue.id === issueId &&
+    cached.issue.revision === revision && issueDisplayStatus(cached.issue) === 'private-trial';
 }
 
 function validateIssue(data) {
@@ -395,8 +442,21 @@ function formatDateLabel(dateStr) {
 }
 
 function formatDateTimeShort(iso) {
-  if (!iso || typeof iso !== 'string') return '未标注';
-  return iso.replace('T', ' ').replace(/\.\d+Z$/, 'Z').slice(0, 16);
+  if (typeof iso !== 'string') return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const day = new Date(iso);
+    return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === iso
+      ? `${iso}（时刻未知）` : '';
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.000)?Z$/.test(iso)) return '';
+  const time = new Date(iso);
+  if (!Number.isFinite(time.getTime()) || time.toISOString() !== (iso.endsWith('.000Z') ? iso : iso.replace(/Z$/, '.000Z'))) return '';
+  return `${iso.slice(0, 19).replace('T', ' ')} UTC`;
+}
+
+function formatLabeledTime(label, iso) {
+  const display = formatDateTimeShort(iso);
+  return display ? `${label} ${display}` : `${label}时间未知`;
 }
 
 function formatReadingTime(mins) {
@@ -441,6 +501,8 @@ function toggleSaved(issue, article, issuePath) {
     state.savedItems.unshift({
       issueId: issue.id,
       issueDate: issue.date,
+      issueRevision: issue.revision,
+      issueStatus: ['draft', 'synthetic', 'published'].includes(issue.status) ? issue.status : null,
       issuePath: isAllowedDataPath(issuePath) ? issuePath : CURRENT_DATA_PATH,
       articleId: article.id,
       category: article.category || 'world',
@@ -467,6 +529,305 @@ function safeExternalUrlOrNull(source, issueStatus) {
   } catch {
     return null;
   }
+}
+
+/* ── Vetted Local Media Map Validation (NO external hotlinks) ── */
+
+function isValidHttpsUrl(raw) {
+  if (typeof raw !== 'string' || !/^https:\/\/[^\s\\]+$/.test(raw) || /[\s\u0000-\u001f\u007f]/.test(raw)) return false;
+  try {
+    const parsed = new URL(raw);
+    const authority = raw.slice(8).split(/[/?#]/, 1)[0];
+    // Reject credentials and explicit ports, including URL-normalized :443.
+    return parsed.protocol === 'https:' && !!authority && !!parsed.hostname &&
+      !parsed.username && !parsed.password && !parsed.port &&
+      !authority.includes('@') && !authority.includes('%') &&
+      !/^(?:\[[^\]]+\]|[^:]+):/.test(authority);
+  } catch {
+    return false;
+  }
+}
+
+function isSafeLocalMediaPath(raw) {
+  if (typeof raw !== 'string') return false;
+  if (
+    raw.includes('?') ||
+    raw.includes('#') ||
+    raw.includes('\\') ||
+    raw.includes('%') ||
+    raw.includes('..')
+  ) {
+    return false;
+  }
+  return MEDIA_LOCAL_PATH_RE.test(raw) && !/[\s\u0000-\u001f\u007f]/.test(raw);
+}
+
+function nonEmptyTrimmed(value) {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : '';
+}
+
+function isEligibleArticleMedia(article) {
+  if (!article || typeof article !== 'object') return null;
+  const media = article.media;
+  if (!media || typeof media !== 'object') return null;
+  const kind = media.kind;
+  if (kind !== 'licensed' && kind !== 'generated') return null;
+
+  const url = media.url;
+  const source = media.source;
+  const alt = nonEmptyTrimmed(media.alt);
+  const rights = nonEmptyTrimmed(media.rights);
+  const credit = nonEmptyTrimmed(media.credit);
+  const aiDisclosure = typeof media.aiDisclosure === 'string' ? media.aiDisclosure.trim() : '';
+
+  if (!isValidHttpsUrl(url) || !isValidHttpsUrl(source)) return null;
+  if (!alt || !rights || !credit) return null;
+  if (typeof media.aiDisclosure !== 'string' || (kind === 'generated' && !aiDisclosure)) return null;
+
+  return { kind, url, source, alt, rights, credit, aiDisclosure };
+}
+
+function issueHasEligibleMedia(issue) {
+  if (!issue || !Array.isArray(issue.articles)) return false;
+  return issue.articles.some((a) => isEligibleArticleMedia(a) !== null);
+}
+
+function mediaPairKey(issueId, articleId) {
+  return `${issueId}\u0000${articleId}`;
+}
+
+function validateMediaMap(data) {
+  if (!data || typeof data !== 'object' || data.schemaVersion !== 1 || !Array.isArray(data.items)) {
+    return null;
+  }
+  const pairCounts = new Map();
+  const validItems = [];
+
+  for (const item of data.items) {
+    if (!item || typeof item !== 'object') continue;
+    const issueId = nonEmptyTrimmed(item.issueId);
+    const articleId = nonEmptyTrimmed(item.articleId);
+    // Count identifiable pairs before rejecting malformed entries. A malformed
+    // duplicate makes the same pair ambiguous, even if the other entry is valid.
+    if (!issueId || !articleId || /[\u0000-\u001f\u007f]/.test(issueId + articleId)) continue;
+    const key = mediaPairKey(issueId, articleId);
+    pairCounts.set(key, (pairCounts.get(key) || 0) + 1);
+    const sourceUrl = item.sourceUrl;
+    const path = item.path;
+    if (item.issueId !== issueId || item.articleId !== articleId ||
+        !isValidHttpsUrl(sourceUrl) || !isSafeLocalMediaPath(path)) continue;
+    validItems.push({ key, issueId, articleId, sourceUrl, path });
+  }
+
+  const map = new Map();
+  for (const entry of validItems) {
+    // Reject duplicate / ambiguous mappings for the same (issueId, articleId)
+    if (pairCounts.get(entry.key) === 1) {
+      map.set(entry.key, entry);
+    }
+  }
+  return map;
+}
+
+function loadMediaMapIfNeeded(issue) {
+  if (!issueHasEligibleMedia(issue)) return Promise.resolve(false);
+  if (state.mediaMapState === 'ready') return Promise.resolve(true);
+  if (state.mediaMapState === 'error') return Promise.resolve(false);
+  if (state.mediaMapPromise) return state.mediaMapPromise;
+
+  state.mediaMapState = 'loading';
+  state.mediaMapPromise = fetch(MEDIA_MAP_PATH, { credentials: 'same-origin' })
+    .then((res) => {
+      if (!res.ok) throw new Error('media-map unavailable');
+      return res.json();
+    })
+    .then((raw) => {
+      const map = validateMediaMap(raw);
+      if (!map) {
+        state.mediaMapState = 'error';
+        state.mediaMapByKey = new Map();
+        return false;
+      }
+      state.mediaMapByKey = map;
+      state.mediaMapState = 'ready';
+      if (state.activeIssue && issueHasEligibleMedia(state.activeIssue)) {
+        render(false);
+      }
+      return true;
+    })
+    .catch(() => {
+      state.mediaMapState = 'error';
+      state.mediaMapByKey = new Map();
+      return false;
+    })
+    .finally(() => {
+      state.mediaMapPromise = null;
+    });
+
+  return state.mediaMapPromise;
+}
+
+function resolveApprovedMedia(issue, article) {
+  if (!issue || !article || state.mediaMapState !== 'ready') return null;
+  const meta = isEligibleArticleMedia(article);
+  if (!meta) return null;
+  const mapped = state.mediaMapByKey.get(mediaPairKey(issue.id, article.id));
+  if (!mapped) return null;
+  if (
+    mapped.issueId !== issue.id ||
+    mapped.articleId !== article.id ||
+    mapped.sourceUrl !== article.media.url ||
+    !isSafeLocalMediaPath(mapped.path)
+  ) {
+    return null;
+  }
+  return {
+    path: mapped.path,
+    kind: meta.kind,
+    alt: meta.alt,
+    rights: meta.rights,
+    credit: meta.credit,
+    source: meta.source,
+    aiDisclosure: meta.aiDisclosure,
+    allowExternalLinks: issue.status === 'draft' || issue.status === 'published',
+  };
+}
+
+function extractSourceHost(urlStr) {
+  try {
+    return new URL(urlStr).hostname;
+  } catch {
+    return '';
+  }
+}
+
+const MEDIA_LICENSE_URLS = Object.freeze({
+  'CC-BY-4.0': 'https://creativecommons.org/licenses/by/4.0/',
+  'CC0-1.0': 'https://creativecommons.org/publicdomain/zero/1.0/',
+});
+
+function buildMediaFigure(
+  media,
+  { variant = 'thumb', eager = false, showCaption = true, inButton = false } = {}
+) {
+  if (!media || !isSafeLocalMediaPath(media.path)) return null;
+  const isGenerated = media.kind === 'generated';
+  const wrapTag = inButton ? 'span' : 'figure';
+  const capTag = inButton ? 'span' : 'figcaption';
+  const frameTag = inButton ? 'span' : 'div';
+  const fig = el(wrapTag, {
+    className: `editorial-media is-${variant}`,
+  });
+
+  const frame = el(frameTag, { className: 'editorial-media-frame' });
+  const img = el('img', {
+    src: media.path,
+    alt: media.alt,
+    loading: eager ? 'eager' : 'lazy',
+    decoding: 'async',
+    fetchpriority: eager ? 'high' : undefined,
+  });
+  img.addEventListener('error', () => {
+    fig.remove();
+  });
+  frame.appendChild(img);
+  fig.appendChild(frame);
+
+  if (showCaption) {
+    // A thumbnail lives inside an article button: use plain text there, with
+    // complete clickable attribution on its separate article detail.
+    const canLink = media.allowExternalLinks === true && !inButton;
+    const licenseUrl = Object.hasOwn(MEDIA_LICENSE_URLS, media.rights)
+      ? MEDIA_LICENSE_URLS[media.rights] : null;
+    const sourceHost = extractSourceHost(media.source);
+    const sourceUrl = canLink && isValidHttpsUrl(media.source) ? media.source : null;
+    const captionLink = (href, textContent) => el('a', {
+      className: 'media-caption-link',
+      href,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      textContent,
+    });
+
+    fig.appendChild(
+      el(capTag, { className: 'editorial-media-caption' }, [
+        el('span', {
+          className: `media-kind-tag${isGenerated ? ' is-generated' : ''}`,
+          textContent: isGenerated ? 'AI示意 · 非实拍' : '授权素材',
+        }),
+        el('span', { className: 'media-description', textContent: media.alt }),
+        el('span', { className: 'media-credit-text', textContent: `署名：${media.credit}` }),
+        canLink && licenseUrl
+          ? captionLink(licenseUrl, `许可：${media.rights}`)
+          : el('span', { className: 'media-credit-text', textContent: `许可：${media.rights}` }),
+        sourceHost
+          ? (sourceUrl
+              ? captionLink(sourceUrl, `来源：${sourceHost}`)
+              : el('span', { className: 'media-credit-text', textContent: `来源：${sourceHost}` }))
+          : null,
+        isGenerated && media.aiDisclosure
+          ? el('span', { className: 'media-credit-text', textContent: media.aiDisclosure })
+          : null,
+      ])
+    );
+  }
+  return fig;
+}
+
+function buildStatusPill(status) {
+  if (status === 'private-trial') {
+    return el('span', { className: 'draft-pill', textContent: PRIVATE_TRIAL_LABEL });
+  }
+  if (status === 'synthetic') {
+    return el('span', { className: 'synthetic-pill', textContent: '模拟样刊 · 非真实新闻' });
+  }
+  if (status === 'draft') {
+    return el('span', { className: 'draft-pill', textContent: '真实候选 · 待审' });
+  }
+  return null;
+}
+
+function extractFirstSentence(text, maxLen = 96) {
+  const clean = nonEmptyTrimmed(text).replace(/\s+/g, ' ');
+  if (!clean) return '';
+  const m = /^(.+?[。！？!?])/.exec(clean);
+  const candidate = m ? m[1] : clean;
+  if (candidate.length <= maxLen) return candidate;
+  return `${candidate.slice(0, maxLen).trim()}…`;
+}
+
+function extractCoverLead(issue, highlights) {
+  const leadPool = highlights.length > 0 ? highlights : issue.articles;
+  for (const art of leadPool) {
+    if (art && nonEmptyTrimmed(art.summary)) {
+      return extractFirstSentence(art.summary, 92);
+    }
+  }
+  for (const art of leadPool) {
+    if (art && nonEmptyTrimmed(art.title)) {
+      return art.title.trim();
+    }
+  }
+  return '';
+}
+
+function extractDeepInsight(art) {
+  if (!art || art.category !== 'deep') return null;
+  const sections = Array.isArray(art.sections) ? art.sections : [];
+  for (let i = sections.length - 1; i >= 0; i -= 1) {
+    const sec = sections[i];
+    if (sec && nonEmptyTrimmed(sec.text)) {
+      const sentence = extractFirstSentence(sec.text, 100);
+      if (sentence) {
+        return {
+          label: '今日认知',
+          text: sentence,
+          note: sec.heading ? `摘自正文「${sec.heading}」` : '摘自本期深读正文',
+        };
+      }
+    }
+  }
+  return null;
 }
 
 /* ── Topbar & Tabbar Updates ── */
@@ -620,8 +981,13 @@ async function loadIssueByPath(path, { setAsCurrent = false } = {}) {
   render(false);
 
   try {
-    const raw = await fetchJsonStrict(path);
+    const response = await fetchDataResponseStrict(path);
+    const rawBytes = await response.arrayBuffer();
+    const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes));
     const issue = validateIssue(raw);
+    // Never promote normalized defaults or an arbitrary status field from source JSON.
+    if (raw.schemaVersion === 1 && raw.id === issue.id && raw.revision === issue.revision &&
+        await verifyPrivateTrial(issue, rawBytes)) verifiedPrivateTrials.add(issue);
     state.issueCache.set(issue.id, { issue, path });
     state.activeIssue = issue;
     state.activeIssuePath = path;
@@ -632,6 +998,9 @@ async function loadIssueByPath(path, { setAsCurrent = false } = {}) {
     state.issueError = null;
     state.expandedCategories.clear();
     render(true);
+    if (issueHasEligibleMedia(issue)) {
+      loadMediaMapIfNeeded(issue);
+    }
     return true;
   } catch (err) {
     state.loadingIssue = false;
@@ -678,21 +1047,27 @@ async function returnToToday() {
   if (state.route.view === 'tab' && state.route.tab === 'today') {
     render(false);
     window.scrollTo({ top: 0, behavior: getScrollBehavior() });
+    if (state.activeIssue && issueHasEligibleMedia(state.activeIssue)) {
+      loadMediaMapIfNeeded(state.activeIssue);
+    }
     return;
   }
   navigateToTab('today');
+  if (state.activeIssue && issueHasEligibleMedia(state.activeIssue)) {
+    loadMediaMapIfNeeded(state.activeIssue);
+  }
 }
 
 /* ── Shared View Builders ── */
 
-function buildLargeHeader(title, { eyebrow = '', synthetic = false, subtitle = '' } = {}) {
+function buildLargeHeader(title, { eyebrow = '', synthetic = false, status = '', subtitle = '' } = {}) {
+  const effectiveStatus = status || (synthetic ? 'synthetic' : '');
+  const pill = buildStatusPill(effectiveStatus);
   return el('header', { className: 'large-header' }, [
-    eyebrow || synthetic
+    eyebrow || pill
       ? el('div', { className: 'eyebrow-row' }, [
           eyebrow ? el('span', { className: 'date-eyebrow', textContent: eyebrow }) : el('span', {}),
-          synthetic
-            ? el('span', { className: 'synthetic-pill', textContent: '模拟样刊 · 非真实新闻' })
-            : null,
+          pill,
         ])
       : null,
     el('h1', { className: 'large-title', textContent: title }),
@@ -715,15 +1090,52 @@ function buildStateCard(title, sub, actions = [], alertRole = false) {
 function buildFooter(issue) {
   const total = issue.articles.length;
   const readCount = issue.articles.filter((a) => isRead(issue, a.id)).length;
+  let footerNote = '本期内容已全部呈现';
+  if (issue.status === 'synthetic') {
+    footerNote = '模拟样刊 / 非真实新闻 · 全部内容与来源仅供界面验证';
+  } else if (issue.status === 'draft') {
+    footerNote = issueDisplayStatus(issue) === 'private-trial'
+      ? `${PRIVATE_TRIAL_LABEL} · 来源仅作证据参考，不代表正式发布`
+      : '真实候选 · 待审 · 来源仅作证据参考，尚未审批发布';
+  }
   return el('footer', { className: 'digest-footer' }, [
     el('p', { className: 'progress-line', textContent: `本期已读 ${readCount} / ${total}` }),
-    el('p', {
-      textContent:
-        issue.status === 'synthetic'
-          ? '模拟样刊 / 非真实新闻 · 全部内容与来源仅供界面验证'
-          : '本期内容已全部呈现',
-    }),
+    el('p', { textContent: footerNote }),
   ]);
+}
+
+function buildIssueCover(issue, highlights, coverMedia) {
+  const lead = extractCoverLead(issue, highlights);
+  const metaBits = [
+    issue.id && issue.id !== 'unknown-issue' ? issue.id : '',
+    formatDateLabel(issue.date),
+    issue.revision !== undefined ? `r${issue.revision}` : '',
+    formatReadingTime(issue.readingMinutes),
+  ].filter(Boolean);
+
+  const coverEl = el('section', {
+    className: `issue-cover${coverMedia ? ' has-media' : ''}`,
+    'aria-label': '本期封面',
+  });
+
+  if (coverMedia) {
+    const fig = buildMediaFigure(coverMedia, { variant: 'cover', eager: true, showCaption: true });
+    if (fig) coverEl.appendChild(fig);
+  }
+
+  coverEl.appendChild(
+    el('div', { className: 'issue-cover-body' }, [
+      el('div', { className: 'issue-cover-meta' }, [
+        el('span', { className: 'issue-cover-kicker', textContent: '每日导读' }),
+        metaBits.length > 0
+          ? el('span', { className: 'issue-cover-id', textContent: metaBits.join(' · ') })
+          : null,
+      ]),
+      lead ? el('p', { className: 'issue-cover-lead', textContent: lead }) : null,
+    ])
+  );
+
+  return coverEl;
 }
 
 /* ── Today View (Anti-duplication HIG digest) ── */
@@ -736,7 +1148,7 @@ function renderTodayView(issue) {
   const nodes = [
     buildLargeHeader('今日', {
       eyebrow: eyebrowParts.join(' · '),
-      synthetic: issue.status === 'synthetic',
+      status: issueDisplayStatus(issue),
     }),
   ];
 
@@ -750,6 +1162,25 @@ function renderTodayView(issue) {
   const deepArticles = issue.articles.filter((a) => a.category === 'deep');
   const highlights = nonDeepArticles.slice(0, 3);
   const highlightIndex = new Map(highlights.map((a, idx) => [a.id, idx + 1]));
+
+  // Deduplicate and cap home images at MAX_HOME_IMAGES (5).
+  // Prefer licensed media over generated media for the cover.
+  const usedHomeMediaPaths = new Set();
+  let coverMedia = null;
+  const coverCandidates = [...highlights, ...deepArticles, ...issue.articles];
+  const resolvedCoverPool = coverCandidates
+    .map((art) => resolveApprovedMedia(issue, art))
+    .filter(Boolean);
+  coverMedia =
+    resolvedCoverPool.find((m) => m.kind === 'licensed') ||
+    resolvedCoverPool[0] ||
+    null;
+  if (coverMedia) {
+    usedHomeMediaPaths.add(coverMedia.path);
+  }
+
+  // 0. 轻量每日主题封面（无配图时保持清爽排版留白，无粗糙占位）
+  nodes.push(buildIssueCover(issue, highlights, coverMedia));
 
   // 1. 第一屏：今日精选（最多 3 条非 deep）
   if (highlights.length > 0) {
@@ -767,6 +1198,19 @@ function renderTodayView(issue) {
             const meta = [categoryLabel(art.category), formatReadingTime(art.readingMinutes)]
               .filter(Boolean)
               .join(' · ');
+            let thumbFig = null;
+            if (usedHomeMediaPaths.size < MAX_HOME_IMAGES) {
+              const candidate = resolveApprovedMedia(issue, art);
+              if (candidate && !usedHomeMediaPaths.has(candidate.path)) {
+                usedHomeMediaPaths.add(candidate.path);
+                thumbFig = buildMediaFigure(candidate, {
+                  variant: 'thumb',
+                  eager: false,
+                  showCaption: true,
+                  inButton: true,
+                });
+              }
+            }
             return el('div', { className: 'list-row is-numbered' }, [
               el(
                 'button',
@@ -778,6 +1222,7 @@ function renderTodayView(issue) {
                 [
                   el('span', { className: 'row-index', textContent: String(idx + 1).padStart(2, '0') }),
                   el('span', { className: 'row-main' }, [
+                    thumbFig,
                     el('span', { className: 'row-title', textContent: art.title }),
                     art.summary ? el('span', { className: 'row-summary', textContent: art.summary }) : null,
                     el('span', {
@@ -919,6 +1364,19 @@ function renderCategoryRow(issue, art, highlightIndex, isExtra = false) {
     const kicker = ['深度阅读 · 可选', formatReadingTime(deep.readingMinutes), read ? '已读' : '']
       .filter(Boolean)
       .join(' · ');
+    let deepFig = null;
+    if (usedHomeMediaPaths.size < MAX_HOME_IMAGES) {
+      const candidate = resolveApprovedMedia(issue, deep);
+      if (candidate && !usedHomeMediaPaths.has(candidate.path)) {
+        usedHomeMediaPaths.add(candidate.path);
+        deepFig = buildMediaFigure(candidate, {
+          variant: 'thumb',
+          eager: false,
+          showCaption: true,
+          inButton: true,
+        });
+      }
+    }
 
     nodes.push(
       el('section', { className: 'group-section', 'aria-label': '深度阅读' }, [
@@ -932,6 +1390,7 @@ function renderCategoryRow(issue, art, highlightIndex, isExtra = false) {
             },
             [
               el('span', { className: 'row-main' }, [
+                deepFig,
                 el('span', { className: 'deep-kicker', textContent: kicker }),
                 el('span', { className: 'deep-title', textContent: deep.title }),
                 deep.summary ? el('span', { className: 'deep-summary', textContent: deep.summary }) : null,
@@ -954,7 +1413,6 @@ function renderArchivesView() {
   const nodes = [
     buildLargeHeader('往期', {
       subtitle: '仅展示实际存在的本地归档目录。',
-      synthetic: true,
     }),
   ];
 
@@ -994,11 +1452,17 @@ function renderArchivesView() {
         { className: 'inset-group' },
         state.archives.map((entry) => {
           const isActive = state.activeIssuePath === entry.path;
+          const statusLabel =
+            entry.status === 'synthetic'
+              ? '模拟样刊'
+              : entry.status === 'draft'
+                ? (hasVerifiedTrialForEntry(entry.id, entry.revision, entry.path) ? PRIVATE_TRIAL_LABEL : '真实候选 · 待审')
+                : '';
           const meta = [
             entry.id || '',
             entry.revision !== undefined ? `r${entry.revision}` : '',
             formatReadingTime(entry.readingMinutes),
-            entry.status === 'synthetic' ? '模拟样刊' : '',
+            statusLabel,
           ]
             .filter(Boolean)
             .join(' · ');
@@ -1060,6 +1524,10 @@ function renderSavedView() {
                 categoryLabel(item.category),
                 item.issueDate ? formatDateLabel(item.issueDate) : '',
                 formatReadingTime(item.readingMinutes),
+                item.issueStatus === 'synthetic' ? '模拟样刊 · 非真实新闻' :
+                  item.issueStatus === 'draft'
+                    ? (hasVerifiedTrialForEntry(item.issueId, item.issueRevision, item.issuePath) ? PRIVATE_TRIAL_LABEL : '真实候选 · 待审')
+                    : '',
               ]
                 .filter(Boolean)
                 .join(' · ');
@@ -1226,26 +1694,35 @@ function renderArticleView(issue, articleId) {
   const metaParts = [
     art.region || '',
     formatReadingTime(art.readingMinutes),
-    art.eventAt ? `事件 ${formatDateTimeShort(art.eventAt)}` : '',
-    art.publishedAt ? `发布 ${formatDateTimeShort(art.publishedAt)}` : '',
+    formatLabeledTime('事件', art.eventAt),
+    formatLabeledTime(issue.status === 'draft' ? '本刊定稿' : '发布', art.publishedAt),
   ].filter(Boolean);
+
+  const articleMedia = resolveApprovedMedia(issue, art);
+  const deepInsight = extractDeepInsight(art);
 
   const shell = el('article', { className: 'article-shell' }, [
     el('div', { className: 'article-eyebrow' }, [
       el('span', { className: 'article-cat-label', textContent: categoryLabel(art.category) }),
-      issue.status === 'synthetic'
-        ? el('span', { className: 'synthetic-pill', textContent: '模拟样刊 · 非真实新闻' })
-        : null,
+      buildStatusPill(issueDisplayStatus(issue)),
     ]),
     el('h1', { className: 'article-title', textContent: art.title }),
     art.summary ? el('p', { className: 'article-lead', textContent: art.summary }) : null,
     metaParts.length > 0
       ? el('p', { className: 'article-meta-line', textContent: metaParts.join(' · ') })
       : null,
+    articleMedia ? buildMediaFigure(articleMedia, { variant: 'detail', eager: false, showCaption: true }) : null,
     art.significance
       ? el('aside', { className: 'significance-callout', 'aria-label': '为何重要' }, [
           el('h2', { textContent: '为何重要' }),
           el('p', { textContent: art.significance }),
+        ])
+      : null,
+    deepInsight
+      ? el('aside', { className: 'insight-callout', 'aria-label': '今日认知' }, [
+          el('h2', { textContent: deepInsight.label }),
+          el('p', { className: 'insight-text', textContent: deepInsight.text }),
+          deepInsight.note ? el('p', { className: 'insight-note', textContent: deepInsight.note }) : null,
         ])
       : null,
   ]);
@@ -1363,8 +1840,8 @@ function renderArticleView(issue, articleId) {
             src.publisher || '',
             src.type || '',
             src.sourceStatus || '',
-            src.publishedAt ? `发布 ${formatDateTimeShort(src.publishedAt)}` : '',
-            src.retrievedAt ? `获取 ${formatDateTimeShort(src.retrievedAt)}` : '',
+            formatLabeledTime('发布', src.publishedAt),
+            formatLabeledTime('获取', src.retrievedAt),
           ]
             .filter(Boolean)
             .join(' · ');
@@ -1399,6 +1876,14 @@ function renderArticleView(issue, articleId) {
         el('h2', { className: 'group-title', textContent: '来源依据' }),
         el('span', { className: 'group-count', textContent: `${sources.length}` }),
       ]),
+      issue.status === 'draft'
+        ? el('p', {
+            className: 'draft-source-note',
+            textContent: issueDisplayStatus(issue) === 'private-trial'
+              ? '私有试读证据来源仅作参考，不代表正式发布。'
+              : '真实候选证据来源仅作待审参考，不代表已完成审批或正式发布。',
+          })
+        : null,
       el('div', { className: 'inset-group' }, sourceRows),
     ])
   );
