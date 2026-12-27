@@ -13,6 +13,8 @@
 const CURRENT_DATA_PATH = './data/current.json';
 const ARCHIVES_DATA_PATH = './data/archives.json';
 const BACKGROUND_DATA_PATH = './data/background.json';
+const BOOKS_DATA_PATH = './data/books.json';
+const BOOK_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const BACKGROUND_ID_RE = /^bg-[a-z0-9][a-z0-9-]{0,60}$/;
 const BACKGROUND_LABEL = '背景阅读 · 非今日';
 const MEDIA_MAP_PATH = './data/media-map.json';
@@ -31,6 +33,7 @@ const STORAGE_KEYS = {
 };
 
 const READING_POS_KEY = 'wm.v05.readingPosition.v1';
+const WANT_READ_KEY = 'wm.v06.wantReadBooks.v1';
 const MAX_READING_POSITIONS = 24;
 const MAX_SAVED_SCROLL_Y = 200000;
 const MIN_RESUME_SCROLL_Y = 48;
@@ -49,10 +52,15 @@ const CATEGORY_MAP = new Map([
   ['deep', '深度阅读'],
 ]);
 
+const DEFAULT_CATEGORY_ORDER = CATEGORIES.map((c) => c.key);
+
 const DEFAULT_PREFS = {
   theme: 'system', // 'system' | 'light' | 'dark'
   fontSize: 'normal', // 'normal' | 'large' | 'xlarge'
   showReadingTime: true,
+  listDensity: 'comfortable', // 'comfortable' | 'compact'
+  categoryOrder: DEFAULT_CATEGORY_ORDER,
+  hiddenCategories: [],
 };
 
 const state = {
@@ -70,6 +78,16 @@ const state = {
   backgroundItems: new Map(),
   backgroundReviewedAt: '',
   backgroundOrigin: null,
+
+  booksState: 'idle', // 'idle' | 'loading' | 'ready' | 'unavailable' | 'invalid'
+  booksWeeks: [],
+  booksByEdition: new Map(),
+  booksPromise: null,
+  bookOrigin: null,
+  wantReadBooks: loadWantReadBooks(),
+  archiveFilterCategory: 'all',
+  archiveIssuesLoading: false,
+  showAllCategories: false,
 
   mediaMapState: 'idle', // 'idle' | 'loading' | 'ready' | 'error'
   mediaMapByKey: new Map(),
@@ -311,19 +329,302 @@ function persistSavedList() {
   updateSavedBadge();
 }
 
+function normalizeCategoryOrder(raw) {
+  const validKeys = new Set(DEFAULT_CATEGORY_ORDER);
+  const result = [];
+  if (Array.isArray(raw)) {
+    for (const key of raw) {
+      if (typeof key === 'string' && validKeys.has(key) && !result.includes(key)) {
+        result.push(key);
+      }
+    }
+  }
+  for (const key of DEFAULT_CATEGORY_ORDER) {
+    if (!result.includes(key)) result.push(key);
+  }
+  return result;
+}
+
+function normalizeHiddenCategories(raw) {
+  const validKeys = new Set(DEFAULT_CATEGORY_ORDER);
+  if (!Array.isArray(raw)) return [];
+  const result = [];
+  for (const key of raw) {
+    if (typeof key === 'string' && validKeys.has(key) && !result.includes(key)) {
+      result.push(key);
+    }
+  }
+  return result;
+}
+
+function getOrderedCategories() {
+  const order = normalizeCategoryOrder(state.prefs.categoryOrder);
+  const byKey = new Map(CATEGORIES.map((c) => [c.key, c]));
+  return order.map((key) => byKey.get(key)).filter(Boolean);
+}
+
+function moveCategoryPref(key, delta) {
+  const order = normalizeCategoryOrder(state.prefs.categoryOrder);
+  const idx = order.indexOf(key);
+  const target = idx + delta;
+  if (idx < 0 || target < 0 || target >= order.length) return;
+  [order[idx], order[target]] = [order[target], order[idx]];
+  state.prefs.categoryOrder = order;
+  persistPrefs();
+}
+
+function toggleCategoryHiddenPref(key) {
+  if (!DEFAULT_CATEGORY_ORDER.includes(key)) return;
+  const hidden = new Set(normalizeHiddenCategories(state.prefs.hiddenCategories));
+  if (hidden.has(key)) hidden.delete(key);
+  else hidden.add(key);
+  state.prefs.hiddenCategories = DEFAULT_CATEGORY_ORDER.filter((k) => hidden.has(k));
+  persistPrefs();
+}
+
+function resetLayoutPrefs() {
+  state.prefs.listDensity = 'comfortable';
+  state.prefs.categoryOrder = [...DEFAULT_CATEGORY_ORDER];
+  state.prefs.hiddenCategories = [];
+  state.showAllCategories = false;
+  persistPrefs();
+}
+
 function loadPrefs() {
   const stored = safeReadStorage(STORAGE_KEYS.prefs, null);
-  if (!stored || typeof stored !== 'object') return { ...DEFAULT_PREFS };
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
+    return {
+      ...DEFAULT_PREFS,
+      categoryOrder: [...DEFAULT_CATEGORY_ORDER],
+      hiddenCategories: [],
+    };
+  }
   return {
     theme: ['system', 'light', 'dark'].includes(stored.theme) ? stored.theme : 'system',
     fontSize: ['normal', 'large', 'xlarge'].includes(stored.fontSize) ? stored.fontSize : 'normal',
     showReadingTime: typeof stored.showReadingTime === 'boolean' ? stored.showReadingTime : true,
+    listDensity: ['comfortable', 'compact'].includes(stored.listDensity) ? stored.listDensity : 'comfortable',
+    categoryOrder: normalizeCategoryOrder(stored.categoryOrder),
+    hiddenCategories: normalizeHiddenCategories(stored.hiddenCategories),
   };
 }
 
 function persistPrefs() {
   safeWriteStorage(STORAGE_KEYS.prefs, state.prefs);
   applyPrefs();
+}
+
+/* ── v0.6 World Bookshelf Helpers (Independent of news saved/read/progress) ── */
+
+function isValidBookUrl(raw) {
+  if (typeof raw !== 'string' || raw.length > 2048) return false;
+  if (!/^https:\/\/[a-z0-9.-]+\//.test(raw)) return false;
+  if (/[\s\\#]|%(?:25|2e|2f|5c|0[ad])|\.(png|jpe?g|svg|webp|gif|avif)(\?|$)/i.test(raw)) return false;
+  try {
+    const u = new URL(raw);
+    const labels = u.hostname.split('.');
+    if (u.href !== raw || labels.length < 2 || u.hostname.length > 253) return false;
+    if (!labels.every((l) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l))) return false;
+    if (!/^[a-z]{2,}$/.test(labels[labels.length - 1])) return false;
+    if (/\.(test|invalid|example|local|localhost|internal|home|lan)$|(^|\.)example\.(org|com|net)$/.test(u.hostname)) return false;
+    decodeURIComponent(raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isValidBookText(s) {
+  return typeof s === 'string' && s.trim() === s && s.length > 0 && s.length <= 600 &&
+    !/[\u0000-\u001f\u007f-\u009f<>\\]|:\/\/|\.\.\//.test(s);
+}
+
+function isValidBookIsbn(s) {
+  if (typeof s !== 'string' || !/^(97[89]\d{10}|\d{9}[\dX])$/.test(s)) return false;
+  const long = s.length === 13;
+  let sum = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    const val = s[i] === 'X' ? 10 : Number(s[i]);
+    sum += val * (long ? (i % 2 ? 3 : 1) : 10 - i);
+  }
+  return sum % (long ? 10 : 11) === 0;
+}
+
+function hasExactKeys(obj, keys) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+  const actual = Object.keys(obj);
+  return actual.length === keys.length && keys.every((k) => Object.hasOwn(obj, k));
+}
+
+function validateBooksClient(data) {
+  if (!hasExactKeys(data, ['schemaVersion', 'weeks'])) return null;
+  if (data.schemaVersion !== 1 || !Array.isArray(data.weeks) || data.weeks.length > 4) return null;
+  const ids = new Set();
+  const isbns = new Set();
+  const byEdition = new Map();
+  let first = null;
+  let last = Infinity;
+
+  for (const w of data.weeks) {
+    if (!hasExactKeys(w, ['weekStart', 'revision', 'reviewedAt', 'books'])) return null;
+    if (typeof w.weekStart !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.weekStart)) return null;
+    const day = Date.parse(w.weekStart);
+    if (!Number.isFinite(day) || day >= last) return null;
+    if (first === null) first = day;
+    if (first - day >= 28 * 86400000) return null;
+    if (new Date(day).getUTCDay() !== 1) return null;
+    if (new Date(day).toISOString() !== `${w.weekStart}T00:00:00.000Z`) return null;
+    if (typeof w.reviewedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(w.reviewedAt)) return null;
+    if (new Date(w.reviewedAt).toISOString() !== w.reviewedAt.replace('Z', '.000Z')) return null;
+    if (!Number.isSafeInteger(w.revision) || w.revision <= 0) return null;
+    if (!Array.isArray(w.books) || w.books.length > 3) return null;
+    last = day;
+
+    for (const b of w.books) {
+      if (!hasExactKeys(b, [
+        'workId', 'editionId', 'title', 'author', 'publisher', 'year', 'isbn',
+        'translator', 'editionUrl', 'reason', 'audience', 'difficulty',
+        'question', 'points', 'methods', 'limitations', 'advice',
+      ])) return null;
+      if (typeof b.workId !== 'string' || !BOOK_ID_RE.test(b.workId) || b.workId.length > 80) return null;
+      if (typeof b.editionId !== 'string' || !BOOK_ID_RE.test(b.editionId) || b.editionId.length > 80) return null;
+      if (ids.has(b.workId) || ids.has(b.editionId) || b.workId === b.editionId) return null;
+      ids.add(b.workId);
+      ids.add(b.editionId);
+      for (const k of ['title', 'author', 'publisher', 'reason', 'audience', 'difficulty', 'question', 'limitations', 'advice']) {
+        if (!isValidBookText(b[k])) return null;
+      }
+      if (!Number.isInteger(b.year) || b.year <= 0 || b.year > Number(w.reviewedAt.slice(0, 4))) return null;
+      if (b.isbn !== null) {
+        if (!isValidBookIsbn(b.isbn) || isbns.has(b.isbn)) return null;
+        isbns.add(b.isbn);
+      }
+      if (b.translator !== null && !isValidBookText(b.translator)) return null;
+      if (!isValidBookUrl(b.editionUrl)) return null;
+      if (!Array.isArray(b.points) || b.points.length !== 3) return null;
+      if (!Array.isArray(b.methods) || (b.methods.length !== 2 && b.methods.length !== 3)) return null;
+      const seen = new Set();
+      for (const p of b.points) {
+        if (!hasExactKeys(p, ['kind', 'text', 'sourceUrl'])) return null;
+        if (!['author', 'fact', 'editorial'].includes(p.kind)) return null;
+        if (!isValidBookText(p.text) || seen.has(p.text) || !isValidBookUrl(p.sourceUrl)) return null;
+        seen.add(p.text);
+      }
+      for (const m of b.methods) {
+        if (!hasExactKeys(m, ['method', 'example'])) return null;
+        if (!isValidBookText(m.method) || seen.has(m.method) || !isValidBookText(m.example)) return null;
+        seen.add(m.method);
+      }
+      byEdition.set(b.editionId, {
+        book: b,
+        weekStart: w.weekStart,
+        revision: w.revision,
+        reviewedAt: w.reviewedAt,
+      });
+    }
+  }
+
+  return { weeks: data.weeks, byEdition };
+}
+
+function loadWantReadBooks() {
+  const arr = safeReadStorage(WANT_READ_KEY, []);
+  if (!Array.isArray(arr)) return [];
+  const seen = new Set();
+  const result = [];
+  for (const item of arr) {
+    if (!item || typeof item !== 'object') continue;
+    if (typeof item.editionId !== 'string' || !BOOK_ID_RE.test(item.editionId) || item.editionId.length > 80) continue;
+    if (typeof item.title !== 'string' || !item.title.trim()) continue;
+    if (seen.has(item.editionId)) continue;
+    seen.add(item.editionId);
+    result.push({
+      editionId: item.editionId,
+      workId: typeof item.workId === 'string' ? item.workId : '',
+      title: item.title,
+      author: typeof item.author === 'string' ? item.author : '',
+      weekStart: typeof item.weekStart === 'string' ? item.weekStart : '',
+      revision: Number.isSafeInteger(item.revision) ? item.revision : null,
+      addedAt: typeof item.addedAt === 'string' ? item.addedAt : '',
+    });
+  }
+  return result;
+}
+
+function persistWantReadBooks() {
+  safeWriteStorage(WANT_READ_KEY, state.wantReadBooks);
+}
+
+function isWantRead(editionId) {
+  return state.wantReadBooks.some((x) => x.editionId === editionId);
+}
+
+function toggleWantRead(entry) {
+  if (!entry || !entry.book) return;
+  const b = entry.book;
+  if (isWantRead(b.editionId)) {
+    state.wantReadBooks = state.wantReadBooks.filter((x) => x.editionId !== b.editionId);
+    announce(`已移出想读：${b.title}`);
+  } else {
+    state.wantReadBooks.unshift({
+      editionId: b.editionId,
+      workId: b.workId,
+      title: b.title,
+      author: b.author,
+      weekStart: entry.weekStart || '',
+      revision: Number.isSafeInteger(entry.revision) ? entry.revision : null,
+      addedAt: new Date().toISOString(),
+    });
+    announce(`已加入想读：${b.title}`);
+  }
+  persistWantReadBooks();
+}
+
+function loadBooksIfNeeded() {
+  if (state.booksState === 'ready' || state.booksState === 'unavailable' || state.booksState === 'invalid') {
+    return Promise.resolve(state.booksState === 'ready');
+  }
+  if (state.booksPromise) return state.booksPromise;
+  state.booksState = 'loading';
+  state.booksPromise = fetch(BOOKS_DATA_PATH, { credentials: 'same-origin', redirect: 'error' })
+    .then(async (res) => {
+      if (!res.ok) {
+        state.booksState = 'unavailable';
+        state.booksWeeks = [];
+        state.booksByEdition = new Map();
+        return false;
+      }
+      const rawBytes = await res.arrayBuffer();
+      if (rawBytes.byteLength > 512 * 1024) {
+        state.booksState = 'invalid';
+        return false;
+      }
+      const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes));
+      const parsed = validateBooksClient(raw);
+      if (!parsed) {
+        state.booksState = 'invalid';
+        state.booksWeeks = [];
+        state.booksByEdition = new Map();
+        return false;
+      }
+      state.booksWeeks = parsed.weeks;
+      state.booksByEdition = parsed.byEdition;
+      state.booksState = 'ready';
+      return true;
+    })
+    .catch(() => {
+      state.booksState = 'unavailable';
+      state.booksWeeks = [];
+      state.booksByEdition = new Map();
+      return false;
+    })
+    .finally(() => {
+      state.booksPromise = null;
+      if (state.route.view === 'book' || (state.route.view === 'tab' && (state.route.tab === 'books' || state.route.tab === 'saved'))) {
+        render(false);
+      }
+    });
+  return state.booksPromise;
 }
 
 /* ── v0.5 Reading Progress & Resume Position Helpers ── */
@@ -600,6 +901,9 @@ function applyPrefs() {
 
   if (state.prefs.fontSize === 'normal') root.removeAttribute('data-font-size');
   else root.setAttribute('data-font-size', state.prefs.fontSize);
+
+  if (state.prefs.listDensity === 'compact') root.setAttribute('data-density', 'compact');
+  else root.removeAttribute('data-density');
 
   const darkNow = isEffectiveDark();
   replaceChildren(dom.themeToggle, makeThemeIcon(darkNow));
@@ -1242,19 +1546,24 @@ function extractDeepInsight(art) {
 
 function updateChrome() {
   const isBackground = state.route.view === 'background';
-  const isDetail = state.route.view === 'article' || isBackground;
+  const isBook = state.route.view === 'book';
+  const isDetail = state.route.view === 'article' || isBackground || isBook;
   dom.topbar.classList.toggle('is-detail', isDetail);
   const category = categoryForTab(state.route.tab);
   dom.topbarBack.hidden = !isDetail && !category;
   dom.tabbar.hidden = isDetail;
 
-  const isViewingArchive = !isBackground && state.activeIssuePath !== CURRENT_DATA_PATH && Boolean(state.activeIssue);
+  const isViewingArchive = !isBackground && !isBook && state.activeIssuePath !== CURRENT_DATA_PATH && Boolean(state.activeIssue);
   dom.archiveStrip.hidden = !isViewingArchive;
   if (isViewingArchive) {
     dom.archiveStripText.textContent = `往期 · ${formatDateLabel(state.activeIssue.date)}`;
   }
 
-  if (isDetail) {
+  if (isBook) {
+    dom.topbarBrand.textContent = '世界书架';
+    dom.topbarReadBtn.hidden = true;
+    dom.topbarSaveBtn.hidden = true;
+  } else if (isDetail) {
     const art = isBackground ? state.backgroundItems.get(state.route.articleId)?.article :
       state.activeIssue?.articles.find((a) => a.id === state.route.articleId);
     dom.topbarBrand.textContent = isBackground ? '背景阅读' : art ? categoryLabel(art.category) : '文章详情';
@@ -1279,7 +1588,7 @@ function updateChrome() {
   } else {
     dom.topbarReadBtn.hidden = true;
     dom.topbarSaveBtn.hidden = true;
-    const titles = { today: '今日', archives: '往期', saved: '收藏' };
+    const titles = { today: '今日', archives: '往期', books: '书架', saved: '收藏' };
     dom.topbarBrand.textContent = category?.label || titles[state.route.tab] || '今日';
   }
 
@@ -1319,9 +1628,11 @@ function categoryForTab(tab) {
 function parseHash() {
   const raw = (window.location.hash || '').replace(/^#/, '');
   if (!raw || raw === 'today') return { view: 'tab', tab: 'today', issueId: null, articleId: null };
-  if (raw === 'archives' || raw === 'saved' || categoryForTab(raw)) {
+  if (raw === 'archives' || raw === 'books' || raw === 'saved' || categoryForTab(raw)) {
     return { view: 'tab', tab: raw, issueId: null, articleId: null };
   }
+  const bk = /^book\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(raw);
+  if (bk && bk[1].length <= 80) return { view: 'book', tab: state.lastTab, articleId: bk[1] };
   const bg = /^background\/(bg-[a-z0-9][a-z0-9-]{0,60})$/.exec(raw);
   if (bg) return {view:'background',tab:state.lastTab,articleId:bg[1]};
   const m = /^article\/([^/]+)\/(.+)$/.exec(raw);
@@ -1402,6 +1713,34 @@ function openBackground(id) {
   render(true);
   window.scrollTo(0,0);
   dom.main.focus({preventScroll:true});
+}
+
+function openBook(editionId) {
+  if (typeof editionId !== 'string' || !BOOK_ID_RE.test(editionId) || editionId.length > 80) return;
+  saveCurrentScroll();
+  clearArticleScrollTimers();
+  state.suppressArticleScrollCapture = false;
+  state.hasUserScrolledArticle = false;
+  state.activeArticlePosKey = '';
+  state.lastObservedArticleScrollY = null;
+  state.tocOpen = false;
+  state.bookOrigin = { editionId, tab: state.lastTab };
+  state.route = { view: 'book', tab: state.lastTab, articleId: editionId };
+  const targetHash = `#book/${editionId}`;
+  if (window.location.hash !== targetHash) window.location.hash = targetHash;
+  render(true);
+  window.scrollTo(0, 0);
+  dom.main.focus({ preventScroll: true });
+}
+
+function goBackFromBook() {
+  const origin = state.bookOrigin;
+  if (origin?.editionId === state.route.articleId && window.location.hash === `#book/${origin.editionId}` && window.history.length > 1) {
+    window.history.back();
+    return;
+  }
+  state.bookOrigin = null;
+  navigateToTab(state.lastTab === 'saved' ? 'saved' : 'books');
 }
 
 function goBackFromBackground() {
@@ -1757,7 +2096,8 @@ function renderTodayView(issue) {
                 });
               }
             }
-            return el('div', { className: `list-row is-numbered${idx === 0 ? ' is-editorial-lead' : ''}` }, [
+            const isLead = idx === 0;
+            return el('div', { className: `list-row is-numbered${isLead ? ' is-editorial-lead' : ' is-editorial-secondary'}` }, [
               el(
                 'button',
                 {
@@ -1769,6 +2109,7 @@ function renderTodayView(issue) {
                   el('span', { className: 'row-index', textContent: String(idx + 1).padStart(2, '0') }),
                   el('span', { className: 'row-main' }, [
                     thumbFig,
+                    isLead ? el('span', { className: 'lead-kicker', textContent: '主导读' }) : null,
                     el('span', { className: 'row-title', textContent: art.title }),
                     art.summary ? el('span', { className: 'row-summary', textContent: art.summary }) : null,
                     buildRowSignificance(art),
@@ -1844,27 +2185,58 @@ function renderTodayView(issue) {
 function renderCategoryDirectory(issue, currentKey) {
   const title = currentKey ? '浏览其他栏目' : '浏览栏目';
   const period = state.activeIssuePath === CURRENT_DATA_PATH ? '本期' : '该期';
+  const ordered = getOrderedCategories();
+  const hiddenSet = new Set(normalizeHiddenCategories(state.prefs.hiddenCategories));
+  const hiddenCount = currentKey ? 0 : ordered.filter((c) => hiddenSet.has(c.key)).length;
+  const displayCats = ordered.filter(({ key }) => {
+    if (currentKey) return key !== currentKey;
+    return state.showAllCategories || !hiddenSet.has(key);
+  });
   return el('section', { className: 'group-section', 'aria-labelledby': 'category-directory-heading' }, [
     el('div', { className: 'group-header' }, [
       el('h2', { className: 'group-title', id: 'category-directory-heading', textContent: title }),
+      hiddenCount > 0 && !state.showAllCategories
+        ? el('span', { className: 'group-count', textContent: `已显示 ${displayCats.length}/${ordered.length}` })
+        : null,
     ]),
-    el('div', { className: 'category-grid inset-group' }, CATEGORIES
-      .filter(({ key }) => key !== currentKey)
-      .map(({ key, label, scope }) => {
+    el('div', { className: 'category-grid inset-group' }, [
+      displayCats.length === 0
+        ? el('p', {
+            className: 'row-empty-text',
+            textContent: '已隐藏全部栏目，可点下方「全部栏目」访问。',
+          })
+        : null,
+      ...displayCats.map(({ key, label, scope }) => {
         const count = issue.articles.filter((article) => article.category === key).length;
+        const isHidden = !currentKey && hiddenSet.has(key);
         return el('button', {
           type: 'button',
-          className: 'category-card',
+          className: `category-card${isHidden ? ' is-hidden-cat' : ''}`,
           onClick: () => navigateToTab(`category/${key}`),
         }, [
           el('span', { className: 'row-main' }, [
-            el('span', { className: 'row-title', textContent: label }),
+            el('span', { className: 'row-title', textContent: isHidden ? `${label}（已隐藏）` : label }),
             el('span', { className: 'category-scope', textContent: scope }),
           ]),
           el('span', { className: 'row-meta category-status', textContent: count ? `${period} ${count} 篇` : `${period}暂无更新` }),
           makeChevronIcon(),
         ]);
-      })),
+      }),
+      hiddenCount > 0
+        ? el('button', {
+            type: 'button',
+            className: 'category-all-toggle',
+            'aria-expanded': String(state.showAllCategories),
+            textContent: state.showAllCategories
+              ? '仅显示常用栏目'
+              : `全部栏目（含 ${hiddenCount} 个已隐藏）`,
+            onClick: () => {
+              state.showAllCategories = !state.showAllCategories;
+              render(false);
+            },
+          })
+        : null,
+    ]),
   ]);
 }
 
@@ -1879,10 +2251,13 @@ function renderCategoryView(issue, category) {
     }),
   ];
 
+  const current = state.activeIssuePath === CURRENT_DATA_PATH;
+  if (current) loadBackgroundIfNeeded();
+  const background = current
+    ? [...state.backgroundItems.values()].filter((item) => item.article.category === category.key).slice(0, 2)
+    : [];
+
   if (articles.length === 0) {
-    const current = state.activeIssuePath === CURRENT_DATA_PATH;
-    if (current) loadBackgroundIfNeeded();
-    const background = current ? [...state.backgroundItems.values()].filter((item) => item.article.category === category.key).slice(0,2) : [];
     nodes.push(buildStateCard('本期暂无更新', background.length ? '以下为已审背景阅读，不是今日更新。' : '可以先浏览其他栏目。'));
     if (background.length) nodes.push(renderBackgroundGroup(background));
   } else {
@@ -1908,6 +2283,7 @@ function renderCategoryView(issue, category) {
         ]);
       })),
     ]));
+    if (background.length) nodes.push(renderBackgroundGroup(background));
   }
 
   nodes.push(renderCategoryDirectory(issue, category.key), buildFooter(issue));
@@ -1942,10 +2318,49 @@ function renderBackgroundGroup(items) {
 
 /* ── Archives View ── */
 
+function archiveEntryMatchesIssue(entry, issue) {
+  if (!entry || !issue || typeof entry !== 'object' || typeof issue !== 'object') return false;
+  if (typeof entry.id !== 'string' || !entry.id || entry.id !== issue.id) return false;
+  if (typeof entry.date !== 'string' || !entry.date || entry.date !== issue.date) return false;
+  if (!Number.isSafeInteger(entry.revision) || entry.revision !== issue.revision) return false;
+  if (typeof entry.status !== 'string' || !entry.status || entry.status !== issue.status) return false;
+  return true;
+}
+
+async function preloadArchiveIssuesForFilter() {
+  if (state.archiveIssuesLoading || !Array.isArray(state.archives)) return;
+  const pending = state.archives.filter((entry) => {
+    if (!isAllowedDataPath(entry.path)) return false;
+    if (entry.status !== 'published') return false;
+    for (const cached of state.issueCache.values()) {
+      if (cached.path === entry.path) return false;
+    }
+    return true;
+  }).slice(0, 6);
+  if (pending.length === 0) return;
+  state.archiveIssuesLoading = true;
+  for (const entry of pending) {
+    try {
+      const response = await fetchDataResponseStrict(entry.path);
+      const rawBytes = await response.arrayBuffer();
+      const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes));
+      const issue = validateIssue(raw);
+      if (!archiveEntryMatchesIssue(entry, issue) || issue.status !== 'published') {
+        continue;
+      }
+      state.issueCache.set(issue.id, { issue, path: entry.path });
+    } catch {
+      // Skip unreadable archive entries without fabricating replacements.
+    }
+  }
+  state.archiveIssuesLoading = false;
+  if (state.route.view === 'tab' && state.route.tab === 'archives') render(false);
+}
+
 function renderArchivesView() {
   const nodes = [
     buildLargeHeader('往期', {
-      subtitle: '仅展示实际存在的本地归档目录。',
+      subtitle: '仅展示实际存在的本地归档目录，可按栏目筛选已加载的历史文章。',
     }),
   ];
 
@@ -1978,12 +2393,103 @@ function renderArchivesView() {
     return nodes;
   }
 
+  const filterBar = el('div', { className: 'archive-filter-bar', role: 'group', 'aria-label': '按栏目筛选往期' }, [
+    ['all', '全部'],
+    ...CATEGORIES.map((c) => [c.key, c.label]),
+  ].map(([key, label]) =>
+    el('button', {
+      type: 'button',
+      className: `filter-pill${state.archiveFilterCategory === key ? ' is-active' : ''}`,
+      'aria-pressed': String(state.archiveFilterCategory === key),
+      textContent: label,
+      onClick: () => {
+        state.archiveFilterCategory = key;
+        if (key !== 'all') preloadArchiveIssuesForFilter();
+        render(false);
+      },
+    })
+  ));
+  nodes.push(filterBar);
+
+  const sortedArchives = [...state.archives].sort((a, b) => {
+    const cmp = String(b.date || '').localeCompare(String(a.date || ''));
+    if (cmp !== 0) return cmp;
+    return (Number(b.revision) || 0) - (Number(a.revision) || 0);
+  });
+
+  if (state.archiveFilterCategory !== 'all') {
+    const matched = [];
+    for (const entry of sortedArchives) {
+      if (entry.status !== 'published') continue;
+      let cached = null;
+      for (const c of state.issueCache.values()) {
+        if (c.path === entry.path) { cached = c; break; }
+      }
+      if (!cached) continue;
+      if (!archiveEntryMatchesIssue(entry, cached.issue) || cached.issue.status !== 'published') continue;
+      for (const art of cached.issue.articles) {
+        if (art.category === state.archiveFilterCategory) {
+          matched.push({ issue: cached.issue, path: cached.path, article: art });
+        }
+      }
+    }
+
+    if (matched.length === 0) {
+      nodes.push(buildStateCard(
+        state.archiveIssuesLoading ? '正在筛选已归档文章…' : '暂无已发布的该栏目历史文章',
+        state.archiveIssuesLoading
+          ? '正在从本地同源往期目录读取。'
+          : '仅统计索引与内容一致的已发布往期文章，模拟样刊或待审候选不计入真实往期列表。'
+      ));
+    } else {
+      nodes.push(
+        el('section', { className: 'group-section', 'aria-label': '筛选结果' }, [
+          el('div', { className: 'group-header' }, [
+            el('h2', { className: 'group-title', textContent: `${categoryLabel(state.archiveFilterCategory)} · 往期文章` }),
+            el('span', { className: 'group-count', textContent: `${matched.length} 篇` }),
+          ]),
+          el('div', { className: 'inset-group' }, matched.map(({ issue, path, article }) => {
+            const read = isRead(issue, article.id);
+            const meta = [
+              `往期 · ${formatDateLabel(issue.date)}`,
+              issue.revision !== undefined ? `r${issue.revision}` : '',
+              formatReadingTime(article.readingMinutes),
+              read ? '已读' : '',
+            ].filter(Boolean).join(' · ');
+            return el('div', { className: 'list-row' }, [
+              el('button', {
+                type: 'button',
+                className: `row-button is-top-align archive-article-row${read ? ' is-read' : ''}`,
+                onClick: () => {
+                  state.activeIssue = issue;
+                  state.activeIssuePath = path;
+                  openArticle(issue, article.id);
+                },
+              }, [
+                el('span', { className: 'row-main' }, [
+                  el('span', { className: 'row-title', textContent: article.title }),
+                  article.summary ? el('span', { className: 'row-summary', textContent: article.summary }) : null,
+                  el('span', { className: 'row-meta', textContent: meta }),
+                ]),
+                makeChevronIcon(),
+              ]),
+            ]);
+          })),
+        ])
+      );
+    }
+  }
+
   nodes.push(
     el('section', { className: 'group-section', 'aria-label': '历史刊期列表' }, [
+      el('div', { className: 'group-header' }, [
+        el('h2', { className: 'group-title', textContent: '按刊期浏览' }),
+        el('span', { className: 'group-count', textContent: `${sortedArchives.length} 期` }),
+      ]),
       el(
         'div',
         { className: 'inset-group' },
-        state.archives.map((entry) => {
+        sortedArchives.map((entry) => {
           const isActive = state.activeIssuePath === entry.path;
           const statusLabel =
             entry.status === 'synthetic'
@@ -2029,13 +2535,219 @@ function renderArchivesView() {
   return nodes;
 }
 
+/* ── World Bookshelf Views (v0.6) ── */
+
+function buildTypoBookCover(book, { detail = false } = {}) {
+  return el('div', {
+    className: `book-cover-typo${detail ? ' is-detail' : ''}`,
+    'aria-hidden': 'true',
+  }, [
+    el('span', { className: 'book-cover-title', textContent: book.title }),
+    el('span', { className: 'book-cover-tag', textContent: '文字封面' }),
+  ]);
+}
+
+function bookPointKindLabel(kind) {
+  if (kind === 'author') return ['作者观点', 'is-author'];
+  if (kind === 'fact') return ['研究事实', 'is-fact'];
+  return ['编辑推论', 'is-editorial'];
+}
+
+function renderBooksView() {
+  loadBooksIfNeeded();
+  const nodes = [
+    buildLargeHeader('书架', {
+      eyebrow: '每周精选 · 独立选读',
+      subtitle: '不计入每日阅读进度。仅展示已独立审验的书目与官方来源依据。',
+    }),
+  ];
+
+  if (state.booksState === 'idle' || state.booksState === 'loading') {
+    nodes.push(buildStateCard('正在读取书架…', '仅加载同源本地静态数据。'));
+    return nodes;
+  }
+
+  if (state.booksState === 'invalid') {
+    nodes.push(buildStateCard('书单数据暂不可用', '本地书架文件格式校验未通过，为避免误导已暂停显示。'));
+    return nodes;
+  }
+
+  if (state.booksState === 'unavailable') {
+    nodes.push(buildStateCard('书架暂未收录已审书单', '当前刊期版本未配置书架文件，你可以先阅读今日精选或往期内容。'));
+    return nodes;
+  }
+
+  const hasAnyBooks = state.booksWeeks.some((w) => Array.isArray(w.books) && w.books.length > 0);
+  if (!hasAnyBooks) {
+    nodes.push(buildStateCard('暂无已审书目', '本周暂未收录符合依据要求的书单，不以营销榜单凑数。'));
+    return nodes;
+  }
+
+  for (const w of state.booksWeeks) {
+    const weekLabel = `${formatDateLabel(w.weekStart)} 周 · r${w.revision}`;
+    const reviewedText = formatLabeledTime('审阅', w.reviewedAt);
+    nodes.push(
+      el('section', { className: 'group-section', 'aria-label': weekLabel }, [
+        el('div', { className: 'group-header' }, [
+          el('h2', { className: 'group-title', textContent: weekLabel }),
+          el('span', { className: 'group-count', textContent: `${w.books.length} 本` }),
+        ]),
+        w.books.length === 0
+          ? el('div', { className: 'inset-group' }, [
+              el('div', { className: 'row-empty-text', textContent: `本周暂无推荐 · ${reviewedText}` }),
+            ])
+          : el('div', { className: 'inset-group' }, w.books.map((book) => {
+              const wanted = isWantRead(book.editionId);
+              const meta = [book.author, `${book.year} 年`, book.difficulty, `适合：${book.audience}`]
+                .filter(Boolean).join(' · ');
+              return el('div', { className: 'list-row' }, [
+                el('button', {
+                  type: 'button',
+                  className: 'book-row-btn',
+                  onClick: () => openBook(book.editionId),
+                }, [
+                  buildTypoBookCover(book),
+                  el('span', { className: 'row-main' }, [
+                    el('span', { className: 'row-title' }, [
+                      book.title,
+                      wanted ? el('span', { className: 'book-want-pill', textContent: '想读' }) : null,
+                    ]),
+                    el('span', { className: 'row-summary', textContent: book.reason }),
+                    el('span', { className: 'row-meta', textContent: meta }),
+                    el('span', { className: 'row-meta', textContent: reviewedText }),
+                  ]),
+                  makeChevronIcon(),
+                ]),
+              ]);
+            })),
+      ])
+    );
+  }
+
+  return nodes;
+}
+
+function renderBookDetailView() {
+  loadBooksIfNeeded();
+  const entry = state.booksByEdition.get(state.route.articleId);
+  if (state.booksState === 'idle' || state.booksState === 'loading') {
+    return [buildStateCard('正在读取书目详情…', '请稍候。')];
+  }
+  if (!entry) {
+    return [buildStateCard(
+      '书目暂不可用',
+      '当前书架数据中未找到该版本记录。',
+      [el('button', { type: 'button', className: 'secondary-btn', textContent: '返回书架', onClick: () => goBackFromBook() })]
+    )];
+  }
+  const b = entry.book;
+  const wanted = isWantRead(b.editionId);
+  const pubMeta = [
+    b.author,
+    b.translator ? `译者：${b.translator}` : '',
+    b.publisher,
+    `${b.year} 年`,
+    b.isbn ? `ISBN ${b.isbn}` : '',
+  ].filter(Boolean).join(' · ');
+
+  const shell = el('article', { className: 'article-shell' }, [
+    el('div', { className: 'book-detail-head' }, [
+      buildTypoBookCover(b, { detail: true }),
+      el('div', { className: 'book-detail-meta' }, [
+        el('div', { className: 'article-eyebrow' }, [
+          el('span', { className: 'article-cat-label', textContent: `${formatDateLabel(entry.weekStart)} 周 · r${entry.revision}` }),
+        ]),
+        el('h1', { className: 'article-title', textContent: b.title }),
+        el('p', { className: 'row-meta', textContent: pubMeta }),
+        el('p', { className: 'row-meta', textContent: `${formatLabeledTime('审阅', entry.reviewedAt)} · 难度：${b.difficulty}` }),
+      ]),
+    ]),
+    el('div', { className: 'book-actions-row' }, [
+      el('button', {
+        type: 'button',
+        className: `want-read-btn${wanted ? ' is-active' : ''}`,
+        'aria-pressed': String(wanted),
+        textContent: wanted ? '已在想读书单' : '加入想读',
+        onClick: () => {
+          toggleWantRead(entry);
+          render(false);
+        },
+      }),
+      isValidBookUrl(b.editionUrl)
+        ? el('a', {
+            className: 'secondary-btn',
+            href: b.editionUrl,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            textContent: '官方版本依据',
+          })
+        : null,
+    ]),
+    el('aside', { className: 'significance-callout', 'aria-label': '推荐理由与问题' }, [
+      el('h2', { textContent: '这本书回答什么问题' }),
+      el('p', { textContent: b.question }),
+    ]),
+    el('div', { className: 'article-body' }, [
+      el('section', { className: 'article-section' }, [
+        el('h2', { textContent: '推荐理由' }),
+        el('p', { textContent: b.reason }),
+      ]),
+      el('section', { className: 'article-section' }, [
+        el('h2', { textContent: '三个核心要点与依据' }),
+        el('div', { className: 'inset-group' }, b.points.map((p) => {
+          const [kindText, kindCls] = bookPointKindLabel(p.kind);
+          return el('div', { className: 'list-row evidence-row' }, [
+            el('div', { className: 'evidence-meta' }, [
+              el('span', { className: `book-point-kind ${kindCls}`, textContent: kindText }),
+            ]),
+            el('p', { className: 'evidence-text', textContent: p.text }),
+            isValidBookUrl(p.sourceUrl)
+              ? el('a', {
+                  className: 'source-link',
+                  href: p.sourceUrl,
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                  textContent: p.sourceUrl,
+                })
+              : null,
+          ]);
+        })),
+      ]),
+      el('section', { className: 'article-section' }, [
+        el('h2', { textContent: '可应用的思维方法' }),
+        el('div', { className: 'inset-group evidence-row' }, b.methods.map((m) =>
+          el('div', { className: 'book-method-item' }, [
+            el('p', { className: 'book-method-name', textContent: m.method }),
+            el('p', { className: 'book-method-example', textContent: m.example }),
+          ])
+        )),
+      ]),
+      el('section', { className: 'article-section' }, [
+        el('h2', { textContent: '适合人群' }),
+        el('p', { textContent: b.audience }),
+      ]),
+      el('section', { className: 'article-section' }, [
+        el('h2', { textContent: '局限与争议' }),
+        el('p', { textContent: b.limitations }),
+      ]),
+      el('section', { className: 'article-section' }, [
+        el('h2', { textContent: '阅读建议' }),
+        el('p', { textContent: b.advice }),
+      ]),
+    ]),
+  ]);
+
+  return [shell];
+}
+
 /* ── Saved & Settings View ── */
 
 function renderSavedView() {
   if (state.savedItems.some((item) => item.kind === 'background')) loadBackgroundIfNeeded();
+  if (state.wantReadBooks.length > 0) loadBooksIfNeeded();
   const nodes = [
     buildLargeHeader('收藏', {
-      subtitle: '收藏、已读与阅读偏好均保存在本机。',
+      subtitle: '新闻收藏、想读书单与阅读偏好均分别保存在本机，互不混计。',
     }),
   ];
 
@@ -2125,6 +2837,64 @@ function renderSavedView() {
     ])
   );
 
+  // Want-to-read books (strictly isolated from news savedItems / badge / readIds)
+  nodes.push(
+    el('section', { className: 'group-section', 'aria-label': '想读书单' }, [
+      el('div', { className: 'group-header' }, [
+        el('h2', { className: 'group-title', textContent: '想读书单' }),
+        el('span', { className: 'group-count', textContent: `${state.wantReadBooks.length}` }),
+      ]),
+      state.wantReadBooks.length === 0
+        ? el('div', { className: 'inset-group' }, [
+            el('div', { className: 'row-empty-text', textContent: '暂无想读书目。在书架详情点击「加入想读」即可独立保存。' }),
+          ])
+        : el(
+            'div',
+            { className: 'inset-group' },
+            state.wantReadBooks.map((item) => {
+              const live = state.booksByEdition.get(item.editionId);
+              const meta = [
+                item.author || '',
+                item.weekStart ? `${formatDateLabel(item.weekStart)} 周` : '',
+                item.revision !== null ? `r${item.revision}` : '',
+                live ? '' : '暂不可用',
+              ].filter(Boolean).join(' · ');
+              return el('div', { className: 'list-row saved-row' }, [
+                el(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'row-button',
+                    onClick: () => openBook(item.editionId),
+                  },
+                  [
+                    el('span', { className: 'row-main' }, [
+                      el('span', { className: 'row-title', textContent: live?.book.title || item.title }),
+                      meta ? el('span', { className: 'row-meta', textContent: meta }) : null,
+                    ]),
+                  ]
+                ),
+                el(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'remove-btn',
+                    'aria-label': `移出想读：${item.title}`,
+                    onClick: () => {
+                      state.wantReadBooks = state.wantReadBooks.filter((x) => x.editionId !== item.editionId);
+                      persistWantReadBooks();
+                      announce(`已移出想读：${item.title}`);
+                      render(false);
+                    },
+                  },
+                  makeBookmarkIcon(true)
+                ),
+              ]);
+            })
+          ),
+    ])
+  );
+
   // Reading Preferences
   nodes.push(
     el('section', { className: 'group-section', 'aria-label': '阅读偏好' }, [
@@ -2202,6 +2972,105 @@ function renderSavedView() {
               })
             )
           ),
+        ]),
+      ]),
+    ])
+  );
+
+  // List & Category Personalization (independent layout prefs; reset preserves theme/fontSize/readingTime/saved/progress)
+  const orderedCats = getOrderedCategories();
+  const hiddenSet = new Set(normalizeHiddenCategories(state.prefs.hiddenCategories));
+  nodes.push(
+    el('section', { className: 'group-section', 'aria-label': '列表与栏目' }, [
+      el('div', { className: 'group-header' }, [
+        el('h2', { className: 'group-title', textContent: '列表与栏目' }),
+      ]),
+      el('div', { className: 'inset-group' }, [
+        el('div', { className: 'list-row setting-row' }, [
+          el('span', { className: 'setting-label', textContent: '列表密度' }),
+          el(
+            'div',
+            { className: 'seg-control', role: 'group', 'aria-label': '列表密度' },
+            [
+              ['comfortable', '舒展'],
+              ['compact', '紧凑'],
+            ].map(([val, label]) =>
+              el('button', {
+                type: 'button',
+                className: `seg-btn${state.prefs.listDensity === val ? ' is-active' : ''}`,
+                'aria-pressed': String(state.prefs.listDensity === val),
+                textContent: label,
+                onClick: () => {
+                  state.prefs.listDensity = val;
+                  persistPrefs();
+                  render(false);
+                },
+              })
+            )
+          ),
+        ]),
+        ...orderedCats.map((cat, idx) => {
+          const isHidden = hiddenSet.has(cat.key);
+          return el('div', { className: `list-row category-pref-row${isHidden ? ' is-hidden-cat' : ''}` }, [
+            el('div', { className: 'category-pref-main' }, [
+              el('span', { className: 'setting-label', textContent: cat.label }),
+              el('span', { className: 'category-pref-status', textContent: isHidden ? '已隐藏' : '显示中' }),
+            ]),
+            el('div', { className: 'pref-order-controls' }, [
+              el('button', {
+                type: 'button',
+                className: 'pref-icon-btn',
+                disabled: idx === 0,
+                'aria-label': `上移${cat.label}`,
+                textContent: '↑',
+                onClick: () => {
+                  moveCategoryPref(cat.key, -1);
+                  announce(`已上移${cat.label}`);
+                  render(false);
+                },
+              }),
+              el('button', {
+                type: 'button',
+                className: 'pref-icon-btn',
+                disabled: idx === orderedCats.length - 1,
+                'aria-label': `下移${cat.label}`,
+                textContent: '↓',
+                onClick: () => {
+                  moveCategoryPref(cat.key, 1);
+                  announce(`已下移${cat.label}`);
+                  render(false);
+                },
+              }),
+              el('button', {
+                type: 'button',
+                className: `pref-vis-btn${isHidden ? ' is-hidden' : ''}`,
+                'aria-pressed': String(!isHidden),
+                'aria-label': isHidden ? `在今日显示${cat.label}` : `在今日隐藏${cat.label}`,
+                textContent: isHidden ? '显示' : '隐藏',
+                onClick: () => {
+                  toggleCategoryHiddenPref(cat.key);
+                  announce(isHidden ? `已显示${cat.label}` : `已隐藏${cat.label}`);
+                  render(false);
+                },
+              }),
+            ]),
+          ]);
+        }),
+        el('div', { className: 'list-row pref-reset-row' }, [
+          el('p', {
+            className: 'pref-reset-note',
+            textContent: '恢复默认仅重置列表密度、栏目顺序与显隐，保留外观、字号、阅读时长、收藏与阅读记录。',
+          }),
+          el('button', {
+            type: 'button',
+            className: 'secondary-btn pref-reset-btn',
+            textContent: '恢复默认布局',
+            onClick: () => {
+              resetLayoutPrefs();
+              announce('已恢复默认列表与栏目布局');
+              render(false);
+            },
+          }),
         ]),
       ]),
     ])
@@ -2484,8 +3353,12 @@ function render(animate = false) {
   updateChrome();
 
   let content;
-  if (state.route.view === 'background') {
+  if (state.route.view === 'book') {
+    content = renderBookDetailView();
+  } else if (state.route.view === 'background') {
     content = renderBackgroundView();
+  } else if (state.route.view === 'tab' && state.route.tab === 'books') {
+    content = renderBooksView();
   } else if (state.route.view === 'tab' && state.route.tab === 'archives') {
     content = renderArchivesView();
   } else if (state.route.view === 'tab' && state.route.tab === 'saved') {
@@ -2550,7 +3423,8 @@ function initEvents() {
   });
 
   dom.topbarBack.addEventListener('click', () => {
-    if (state.route.view === 'background') goBackFromBackground();
+    if (state.route.view === 'book') goBackFromBook();
+    else if (state.route.view === 'background') goBackFromBackground();
     else if (state.route.view === 'article') goBackFromArticle();
     else if (categoryForTab(state.route.tab)) navigateToTab('today');
   });
@@ -2595,6 +3469,9 @@ function initEvents() {
       if (tab === 'archives' && state.archives === null && !state.archivesLoading) {
         loadArchives();
       }
+      if (tab === 'books') {
+        loadBooksIfNeeded();
+      }
       navigateToTab(tab);
     });
   }
@@ -2628,14 +3505,27 @@ function initEvents() {
       state.activeArticlePosKey = '';
       state.lastObservedArticleScrollY = null;
       if (previous.view === 'background') state.backgroundOrigin = null;
+      if (previous.view === 'book') state.bookOrigin = null;
       state.lastTab = parsed.tab;
       if (parsed.tab === 'archives' && state.archives === null && !state.archivesLoading) {
         loadArchives();
       }
+      if (parsed.tab === 'books') {
+        loadBooksIfNeeded();
+      }
       render(true);
-      if (previous.view === 'article' || previous.view === 'background' || previous.tab !== parsed.tab) {
+      if (previous.view === 'article' || previous.view === 'background' || previous.view === 'book' || previous.tab !== parsed.tab) {
         restoreScrollForTab(parsed.tab);
       }
+    } else if (parsed.view === 'book') {
+      clearArticleScrollTimers();
+      state.suppressArticleScrollCapture = false;
+      state.hasUserScrolledArticle = false;
+      state.activeArticlePosKey = '';
+      state.lastObservedArticleScrollY = null;
+      loadBooksIfNeeded();
+      render(true);
+      window.scrollTo(0, 0);
     } else if (parsed.view === 'background') {
       clearArticleScrollTimers();
       state.suppressArticleScrollCapture = false;
