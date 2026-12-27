@@ -2,87 +2,73 @@
   "schemaVersion": 1,
   "kind": "background",
   "revision": 1,
-  "reviewedAt": "2026-12-26T12:05:27Z",
+  "reviewedAt": "2026-12-27T00:23:25Z",
   "items": [
     {
       "kind": "historical",
-      "originalEventAt": "2024-07-02",
+      "originalEventAt": "2026-12-24",
       "article": {
-        "id": "bg-science-carpenter-ant-amputation",
-        "category": "science",
-        "title": "佛罗里达木匠蚁为何只截“大腿”不截“小腿”？昆虫社会里的伤口分诊机制",
-        "summary": "2024年一项实验发现，佛罗里达木匠蚁的巢友会按伤口位置选择截肢或反复清理。研究人员认为血淋巴循环差异可能解释治疗时间窗口，但结论仅限该物种的实验条件。",
-        "eventAt": "2024-07-02",
-        "publishedAt": "2026-12-26T08:47:23Z",
-        "region": "美国东南部佛罗里达木匠蚁实验研究",
-        "significance": "从特定物种的实验案例理解社会性免疫和行为适应，不作人类医疗外推。",
+        "id": "bg-meta-glasses-privacy",
+        "category": "design",
+        "title": "摄像眼镜与公共空间隐私：荷兰法院的临时裁定",
+        "summary": "2026年12月24日，阿姆斯特丹法院临时裁定禁止Meta在荷兰提供相关智能眼镜，并限制其处理当地居民录音录像和用于AI训练。这是此前法律事件背景，不是今日新闻。",
+        "eventAt": "2026-12-24",
+        "publishedAt": "2026-12-27T00:23:25Z",
+        "region": "荷兰阿姆斯特丹",
+        "significance": "工业设计中的录制提示是否真实有效，会影响旁人能否发现、选择或表达异议。",
         "sections": [
           {
             "heading": "发生了什么",
-            "text": "2024年7月2日在线发表于《当代生物学》（7月22日正式刊出）的一项研究由作者报告为首个非人类动物采用截肢治疗感染个体的例证。由维尔茨堡大学埃里克·弗兰克与洛桑大学劳伦特·凯勒领衔的团队在实验中发现，当佛罗里达木匠蚁（Camponotus floridanus）工蚁的股节（大腿部位）受伤时，巢友会咬断伤腿基部的转节将其截除，作者所在大学介绍受截肢处理的实验个体约90%存活；而当伤口位于更远端的胫节（小腿部位）时，巢友从不截肢，而是集中反复舔舐清理伤口，大学介绍该清理组约75%存活。这些数字来自该实验，而非野外总体生存率。"
+            "text": "阿姆斯特丹法院2026年12月24日通报两宗紧急民事程序的临时裁定，禁止Meta在荷兰提供相关眼镜，并禁止对居住在荷兰的人员的部分录音录像进行处理及用于AI训练。该院指出，设备外观不易与普通眼镜区分，录制提示灯效果有限，可能降低未经察觉录制的门槛。"
           },
           {
-            "heading": "为什么重要",
-            "text": "蚂蚁研究已发现有些物种利用后胸侧板腺分泌物处理感染，而木匠蚁属缺乏这一腺体。这项研究因此探索该物种的行为替代机制。更有意思的是，为何它们不对胫节伤口截肢？研究团队通过显微CT扫描并人为对感染胫节伤口实施截肢后发现，人为截肢反而仅带来约20%的存活率（除非在病原体暴露后立刻截断）。团队提出的可能解释是，负责推动腿部血淋巴循环的肌肉主要集中在股节：股节受伤会削弱泵血肌肉、拖慢血淋巴流动，从而为巢友留出足够长的“黄金窗口”在细菌扩散全身前完成截肢；而胫节缺乏此类肌肉，病原体迅速进入体腔，延迟截肢未显示同样的生存益处，舔舐清理可能更合适。"
+            "heading": "设计为什么重要",
+            "text": "当摄像设备融入普通配饰，产品已经不仅服务佩戴者，也会影响身旁没有购买设备的人。清晰可感的录制状态、明确的数据处置与可理解的隐私边界，是衡量公共场所产品体验的重要因素。"
           },
           {
-            "heading": "如何理解与边界提醒",
-            "text": "这项2024年背景研究揭示了演化塑造出的精巧“分诊逻辑”——即使没有人类意义上的医学意识，自然选择仍能让群体行为与解剖结构高度匹配。但阅读时需守住两道科学边界：第一，该结论针对的是特定物种佛罗里达木匠蚁及其实验室受控感染条件，不可直接外推至所有蚂蚁或更广泛昆虫；第二，昆虫开放式血淋巴循环与人类闭合式心血管系统截然不同，这项机制解释用于理解社会性免疫与演化适应，绝不能推广为人类医疗建议。"
+            "heading": "边界提醒",
+            "text": "法院说明这是紧急程序的临时裁定，仍可能进入后续实体程序。裁定针对荷兰市场及当地居民数据，不代表全球销售禁令。本文只讨论已核法院公开说明和由此引出的设计问题。"
           }
         ],
         "claims": [
           {
-            "id": "bg-c-ant-triage",
-            "text": "2024年特定物种受控实验显示股节伤腿会被巢友截肢，胫节伤腿则加强清理；作者大学报道对应实验组存活率约90%和75%。",
+            "id": "bg-c-d-order",
+            "text": "法院2026年12月24日通报临时禁令与数据处理限制。",
             "sourceIds": [
-              "bg-s-ant-pubmed",
-              "bg-s-ant-wuerzburg"
+              "bg-s-court"
             ],
             "kind": "fact",
             "verification": "verified"
           },
           {
-            "id": "bg-c-ant-mechanism",
-            "text": "显微CT和对照实验支持团队提出的可能解释：股节肌肉受损减缓血淋巴流动、延长截肢窗口，远端胫节的非即时截肢未改善感染个体存活。",
+            "id": "bg-c-d-design",
+            "text": "法院认定隐蔽外观和提示灯效果不足会提升未被察觉录制的风险。",
             "sourceIds": [
-              "bg-s-ant-pubmed",
-              "bg-s-ant-wuerzburg"
+              "bg-s-court"
             ],
-            "kind": "analysis",
+            "kind": "fact",
             "verification": "verified"
           },
           {
-            "id": "bg-c-ant-boundary",
-            "text": "该研究限于特定物种佛罗里达木匠蚁的实验室观测，不能外推为其他物种普遍规律或人类医疗参考。",
+            "id": "bg-c-d-bound",
+            "text": "属于临时程序，设计分析不能扩展为全球禁令。",
             "sourceIds": [
-              "bg-s-ant-pubmed",
-              "bg-s-ant-wuerzburg"
+              "bg-s-court"
             ],
-            "kind": "uncertain",
+            "kind": "analysis",
             "verification": "verified"
           }
         ],
         "sources": [
           {
-            "id": "bg-s-ant-pubmed",
-            "canonicalUrl": "https://pubmed.ncbi.nlm.nih.gov/38959879/",
-            "publisher": "PubMed / Current Biology",
-            "title": "Wound-dependent leg amputations to combat infections in an ant society",
-            "publishedAt": "2024-07-02",
-            "retrievedAt": "2026-12-26T08:40:30Z",
+            "id": "bg-s-court",
+            "canonicalUrl": "https://www.rechtspraak.nl/organisatie-en-contact/organisatie/rechtbanken/rechtbank-amsterdam/nieuws/2026/12/verkoop-meta-bril-in-nederland-verboden",
+            "publisher": "Rechtbank Amsterdam",
+            "title": "Verkoop Meta-bril in Nederland verboden",
+            "publishedAt": "2026-12-24",
+            "retrievedAt": "2026-12-27T00:21:49Z",
             "type": "primary",
-            "evidenceExcerpt": "（中文摘意）2024-07-02在线/07-22刊出；佛罗里达木匠蚁受控股节伤截肢、胫节伤加强清理；显微CT发现可能负责血淋巴循环的肌肉集中于股节。",
-            "sourceStatus": "checked"
-          },
-          {
-            "id": "bg-s-ant-wuerzburg",
-            "canonicalUrl": "https://www.biozentrum.uni-wuerzburg.de/en/news/archive/news-single/news/amputation-ants-1/",
-            "publisher": "Biocenter, University of Würzburg",
-            "title": "Amputations Save Lives – Even in Ants",
-            "publishedAt": "2024-07-02",
-            "retrievedAt": "2026-12-26T08:40:13Z",
-            "type": "primary",
-            "evidenceExcerpt": "（中文摘意）作者大学报告股节截肢组约90%存活、胫节清理组约75%存活、研究者人为截除感染胫节伤腿的组仅约20%存活，提出感染扩散窗口解释。",
+            "evidenceExcerpt": "（中文摘意）法院通报临时程序中禁售与当地居民数据处理限制，认为低可见性的外观和录制提示缺陷构成风险。",
             "sourceStatus": "checked"
           }
         ],
@@ -95,54 +81,55 @@
     },
     {
       "kind": "historical",
-      "originalEventAt": "2023-07-10",
+      "originalEventAt": "2011-02-25",
       "article": {
-        "id": "bg-games-classic-availability",
-        "category": "games",
-        "title": "为什么只有约13%的美国经典老游戏仍在商业流通？数字保存与市场激励的结构错位",
-        "summary": "2023年美国经典游戏商业可得性报告抽样1500款作品，仍在商业流通者约13%，1985年前的作品不足3%。这份历史市场快照提醒我们，商业再版并不等同于完整文化保存。",
-        "eventAt": "2023-07-10",
-        "publishedAt": "2026-12-26T08:47:23Z",
-        "region": "美国经典游戏再发行市场",
-        "significance": "区分商业再版市场和文化保存的作用边界，不能把历史快照当成今天的流通率。",
+        "id": "bg-neonatal-mouse-heart",
+        "category": "science",
+        "title": "新生小鼠心脏再生：为什么实验结论需要看年龄与方法？",
+        "summary": "2011年《科学》论文报告1日龄小鼠部分心脏损伤后出现再生、7日龄丧失该能力；2014年在线发表的后续研究提示瘢痕与手术因素不能忽视。这是历史实验背景，不是人类治疗结论。",
+        "eventAt": "2011-02-25",
+        "publishedAt": "2026-12-27T00:23:25Z",
+        "region": "美国实验室动物研究",
+        "significance": "学会区分动物模型中的再生、瘢痕及功能恢复，并看后续复核如何限定原始结论。",
         "sections": [
           {
-            "heading": "发生了什么",
-            "text": "电子游戏历史基金会（VGHF）与软件保存网络（SPN）于2023年7月10日发布、7月19日修订的《美国电子游戏再版市场调查》（v1.1，数据截至2023年4月15日）首次以大样本量化了历史游戏的商业可得性。研究团队从2010年前在美国发行的经典游戏中抽取1500款作为样本，结果显示仅有13%（95%置信区间±2.5%）仍处于商业流通状态；若将范围缩至1985年之前这一早期奠基阶段，商业再版流通率更是跌破3%。"
+            "heading": "研究发现",
+            "text": "2011年2月25日，Porrello等人在《科学》发表新生小鼠心脏研究。作者报告1日龄小鼠在部分心室组织手术切除后出现心肌细胞增殖和较少纤维化；其追踪实验提示多数新生心肌细胞来自原有心肌细胞，两个月后观察到收缩功能正常。作者报告7日龄小鼠不再具有同样再生能力。"
           },
           {
-            "heading": "为什么重要",
-            "text": "这项2023年基准研究直接回应了游戏产业与公共档案馆之间的长期争论：商业复刻与数字商店到底能不能替代图书馆与博物馆的保存职能？数据揭示了一个清晰的结构错位——若商业发行商预期移植、版权清理与平台维护成本超过收益，就可能缺乏再版动力，而大量中小作品、公司已倒闭的“孤儿软件”以及高度依赖旧硬件的早期实验作品，在纯市场逻辑下缺乏再版动力。此外，研究团队在数据收集过程中指出，再版渠道多样性偏低且数字商店本身具有长期不稳定性（如商店关停或下架），可能使可得性难题随时间推移进一步加剧。"
+            "heading": "后续证据",
+            "text": "2014年12月19日在线发表的Bryant等人的系统研究进一步检查了该模型，发现切除规模和操作方式可影响瘢痕形成及心肌细胞周期活动。研究仍观察到新生心肌现象，但提示再生不必然意味着完全没有瘢痕。"
           },
           {
-            "heading": "如何理解与边界提醒",
-            "text": "引用这项经典研究时，必须避免三个常见误读：第一，“87%未处于商业流通”并不等于“87%已永久从地球上消失”，其中一些可能仍有二手实体媒介、民间或机构存档，研究衡量的是合法商业可得性而非物理灭绝率；第二，报告于2023年7月10日发布、7月19日修订；数据截至4月15日，范围是美国发行的经典游戏，不能直接等同于全球市场或2026年最新现状；第三，报告本身旨在提供实证统计以支持公共文化保存讨论，并未直接给出单一法律处方。"
+            "heading": "如何理解",
+            "text": "科学结论往往依赖实验对象、时间窗和测量定义。对于再生研究，应分别问细胞是否增殖、组织是否重建、功能是否恢复，以及结果是否能被其他团队重复。这里涉及的是新生小鼠受控实验，不是人类心脏损伤的治疗建议或已经获得的临床疗效。"
           }
         ],
         "claims": [
           {
-            "id": "bg-c-vghf-rate",
-            "text": "VGHF与SPN于2023年7月发布的调查（数据截至2023年4月15日，样本n=1500）显示，仅13%（±2.5%，95% CI）的2010年前美国经典游戏仍在商业流通，1985年前不足3%。",
+            "id": "bg-c-s-original",
+            "text": "2011年研究报告1日龄小鼠部分心室切除后再生，7日龄丧失该能力，多数新心肌来自原有细胞。",
             "sourceIds": [
-              "bg-s-vghf-2023"
+              "bg-s-porrello"
             ],
             "kind": "fact",
             "verification": "verified"
           },
           {
-            "id": "bg-c-vghf-mechanism",
-            "text": "商业市场激励集中于可盈利作品，叠加再版来源单一与数字商店长期波动性，使得纯商业流通难以满足游戏历史研究与文化保存需求。",
+            "id": "bg-c-s-follow",
+            "text": "2014年在线发表的后续研究提示手术尺度和方法影响瘢痕、细胞周期与再生判定。",
             "sourceIds": [
-              "bg-s-vghf-2023"
+              "bg-s-bryant"
             ],
-            "kind": "analysis",
+            "kind": "fact",
             "verification": "verified"
           },
           {
-            "id": "bg-c-vghf-scope",
-            "text": "未在商业流通的87%并非永久丢失，且该数据为截至2023年4月15日的美国市场快照，不代表全球范围或2026年当前流通比例。",
+            "id": "bg-c-s-bound",
+            "text": "这类新生小鼠动物模型不能直接证明人类临床治疗效果。",
             "sourceIds": [
-              "bg-s-vghf-2023"
+              "bg-s-porrello",
+              "bg-s-bryant"
             ],
             "kind": "uncertain",
             "verification": "verified"
@@ -150,191 +137,25 @@
         ],
         "sources": [
           {
-            "id": "bg-s-vghf-2023",
-            "canonicalUrl": "https://library.gamehistory.org/repositories/2/archival_objects/18438",
-            "publisher": "Video Game History Foundation Library / Software Preservation Network",
-            "title": "Survey of the Video Game Reissue Market in the United States, version 1.1",
-            "publishedAt": "2023-07-10",
-            "retrievedAt": "2026-12-26T08:40:13Z",
+            "id": "bg-s-porrello",
+            "canonicalUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3099478/",
+            "publisher": "Science / PMC",
+            "title": "Transient Regenerative Potential of the Neonatal Mouse Heart",
+            "publishedAt": "2011-02-25",
+            "retrievedAt": "2026-12-27T00:22:07Z",
             "type": "primary",
-            "evidenceExcerpt": "（中文摘意）7月10日发布、7月19日修改；数据截至4月15日；美国经典游戏样本1500，商业流通约13%（95%置信区间±2.5%），1985年前不足3%，研究仅探讨商业市场保存能力。",
-            "sourceStatus": "checked"
-          }
-        ],
-        "media": {
-          "kind": "none"
-        },
-        "readingMinutes": 2,
-        "verificationStatus": "verified"
-      }
-    },
-    {
-      "kind": "historical",
-      "originalEventAt": "2023-12-15",
-      "article": {
-        "id": "bg-world-panama-canal-water",
-        "category": "world",
-        "title": "巴拿马运河为什么会因缺水限流？一份2023年的淡水分配案例",
-        "summary": "2023年12月15日巴拿马运河管理局公告拟自2024年1月16日起将预约通行槽位由当时每日22增至24个，低于正常情形平均每日36艘；淡水还用于居民饮水，这些数字并非当前通行量。",
-        "eventAt": "2023-12-15",
-        "publishedAt": "2026-12-26T08:47:23Z",
-        "region": "巴拿马运河流域",
-        "significance": "理解淡水供给和贸易基础设施之间的资源约束，不能把历史调度当当前通行量。",
-        "sections": [
-          {
-            "heading": "发生了什么",
-            "text": "2023年12月15日，巴拿马运河管理局航运通知A-54-2023宣布，自2024年1月16日起按新分配提供每日24个预约槽位（7个新巴拿马型、17个巴拿马型）。据12月18日航运媒体Riviera转述管理局说明，当时为每日22个（6个新巴拿马型、16个巴拿马型），此前计划为1月20、2月18。管理局2024年2月9日的1月运营总结还回顾：正常情况下通行平均每日36艘，2023年12月限至22，自2024年1月16日起增加至24。这里是历史安排与运营回顾，不是当前通行量。"
-          },
-          {
-            "heading": "为什么重要",
-            "text": "许多人直觉上以为海洋运河取的是海水，但巴拿马运河依靠加通湖与阿拉胡埃拉湖两座淡水湖库维持船闸升降——每通行一艘货轮都会消耗大量淡水。更重要的是，据Riviera于2023年12月18日转述管理局，当时这套湖库系统不仅服务航运与发电，经处理的水也供应巴拿马全国超过半数人口。该报道描述2023年10月是流域记录最干旱的10月、全年第二干旱；管理局2024年2月运营总结亦称2023年首次限制通行。当蓄水减少时，供水与航运需要共同面对用水约束。管理方当时采用了节水及调整预约规则等措施；这不表示民生饮水具有报道未证的法律优先级，也不意味着只能限流。"
-          },
-          {
-            "heading": "如何理解与边界提醒",
-            "text": "阅读这一历史机制案例时，必须注意两点：第一，当时每日22个预约槽位、拟调至24个，以及正常情形平均每日36艘，均为2023年12月至2024年2月公告与运营回顾所记录的历史安排及数据，绝非2026年当前通行量，气候与水位变化会持续改变实时配额；第二，它提供了一个极具迁移价值的供应链视角——全球贸易咽喉的瓶颈未必来自地缘冲突或港口罢工，有时就藏在一座同时供应城市饮水的淡水湖水位线里。"
-          }
-        ],
-        "claims": [
-          {
-            "id": "bg-c-panama-slots",
-            "text": "2023年12月15日A-54-2023公告计划自2024年1月16日起每日24个预约槽位（7+17）；当时每日22、此前更严计划20/18；2024年2月管理局报告回顾正常情形平均36、1月16日升至24。",
-            "sourceIds": [
-              "bg-s-panama-adv54",
-              "bg-s-panama-monthly",
-              "bg-s-panama-riviera"
-            ],
-            "kind": "fact",
-            "verification": "verified"
-          },
-          {
-            "id": "bg-c-panama-water",
-            "text": "Riviera于2023年12月18日转述管理局，当时Gatun与Alhajuela湖库处理水供应全国超过半数人口；管理局2024年2月报告记录2023年首次限制运河通行。",
-            "sourceIds": [
-              "bg-s-panama-riviera",
-              "bg-s-panama-monthly"
-            ],
-            "kind": "fact",
-            "verification": "verified"
-          },
-          {
-            "id": "bg-c-panama-history-boundary",
-            "text": "22、24、36数据为2023年12月至2024年1月历史安排及运营回顾，而非当前或2026年实际通行水平。",
-            "sourceIds": [
-              "bg-s-panama-adv54",
-              "bg-s-panama-monthly",
-              "bg-s-panama-riviera"
-            ],
-            "kind": "uncertain",
-            "verification": "verified"
-          }
-        ],
-        "sources": [
-          {
-            "id": "bg-s-panama-adv54",
-            "canonicalUrl": "https://pancanal.com/wp-content/uploads/2023/01/ADV54-2023-Increase-in-the-Number-of-Booking-Slots-in-the-Panamax-and-Neopanamax-Locks-and-Other-Modifications-to-the-Transit-Reservation-System.pdf",
-            "publisher": "Autoridad del Canal de Panamá",
-            "title": "Advisory to Shipping No. A-54-2023",
-            "publishedAt": "2023-12-15",
-            "retrievedAt": "2026-12-26T08:40:30Z",
-            "type": "primary",
-            "evidenceExcerpt": "（中文摘意）2023-12-15航运通知A-54-2023，按2024-01-16计划分配每日24预约槽位，7个Neopanamax和17个Panamax，并说明单客户分配及例外。",
+            "evidenceExcerpt": "（中文摘意）作者报告1日龄小鼠受控损伤后心肌再生，7日龄缺失该能力；原有心肌细胞为主要来源，术后两个月观察功能。",
             "sourceStatus": "checked"
           },
           {
-            "id": "bg-s-panama-monthly",
-            "canonicalUrl": "https://pancanal.com/wp-content/uploads/2024/01/ADV04-2024-Monthly-Canal-Operations-Summary-%E2%80%93-January-2024.pdf",
-            "publisher": "Autoridad del Canal de Panamá",
-            "title": "Advisory to Shipping No. A-04-2024: Monthly Canal Operations Summary – January 2024",
-            "publishedAt": "2024-02-09",
-            "retrievedAt": "2026-12-26T08:46:29Z",
+            "id": "bg-s-bryant",
+            "canonicalUrl": "https://pubmed.ncbi.nlm.nih.gov/25533939/",
+            "publisher": "Journal of Molecular and Cellular Cardiology / PubMed",
+            "title": "A systematic analysis of neonatal mouse heart regeneration after apical resection",
+            "publishedAt": "2014-12-19",
+            "retrievedAt": "2026-12-27T00:22:07Z",
             "type": "primary",
-            "evidenceExcerpt": "（中文摘意）2月9日官方1月运营总结，正常通行平均36，2023年首次限制，12月22，自2024年1月16日增至24。",
-            "sourceStatus": "checked"
-          },
-          {
-            "id": "bg-s-panama-riviera",
-            "canonicalUrl": "https://www.rivieramm.com/news-content-hub/panama-canal-to-increase-daily-transits-to-24-starting-in-january-78987",
-            "publisher": "Riviera Maritime Media",
-            "title": "Panama Canal increases available transit slots as water levels improve",
-            "publishedAt": "2023-12-18",
-            "retrievedAt": "2026-12-26T08:46:29Z",
-            "type": "secondary",
-            "evidenceExcerpt": "（中文摘意）12月18日航运报道转述管理局22至24、原20/18计划、厄尔尼诺干旱、湖库经处理供超过半数人口饮水。与ACP同源转述，不是独立测量。",
-            "sourceStatus": "checked"
-          }
-        ],
-        "media": {
-          "kind": "none"
-        },
-        "readingMinutes": 2,
-        "verificationStatus": "verified"
-      }
-    },
-    {
-      "kind": "historical",
-      "originalEventAt": "2023-12-18",
-      "article": {
-        "id": "bg-design-paris-oasis",
-        "category": "design",
-        "title": "把学校操场变成城市绿洲：巴黎如何从降温试验走向共同设计",
-        "summary": "巴黎OASIS学校庭院试点2023年春完成十处改造与评估，其项目报告记录植被、游戏方式、共享和运营设计。这个历史案例提醒设计者，建成凉爽空间只是第一步，持续维护和参与同样重要。",
-        "eventAt": "2023-12-18",
-        "publishedAt": "2026-12-26T08:47:23Z",
-        "region": "法国巴黎",
-        "significance": "理解从环境改造到共同设计、日常运营和维护的城市公共空间设计机制。",
-        "sections": [
-          {
-            "heading": "发生了什么",
-            "text": "2023年12月18日，欧盟城市创新项目平台发布巴黎OASIS学校庭院试点总结，回顾同年春天完成十处庭院改造和评估。项目将庭院设计从偏硬质铺装及体育单一导向转向绿色、多样使用空间，重视儿童游戏、包容性、自然体验等需求。报告发布时，巴黎已有130多所学校采用此类庭院，但该数字仅代表当时，不是今天的覆盖率。项目让儿童通过绘画、模型等方法参与方案讨论，也组织家长参与部分设施共同制作，并请学校社区及地方机构共同考虑场地使用和管理。"
-          },
-          {
-            "heading": "为什么重要",
-            "text": "传统庭院往往以硬质铺装和跑跳空间为核心，改造可以选择更透水的材料、植被、遮荫、自然游戏区和安静休息区。这里的设计价值不只是改变表面材质：如果场地可在课后由附近居民一起使用，它还可能兼顾社区公共空间需求，但开放时段、管理责任和不同年龄使用者的需求需要协调。共同设计也不能只停留在收集意见，儿童的真实需求怎样进入施工图、运营规定与后续反馈，决定了参与过程是否有实际意义。"
-          },
-          {
-            "heading": "如何理解与边界提醒",
-            "text": "项目总结还指出，复制试点未必能获得相同资源，因此巴黎制定材料和设计标准并探索成本较低的方案，例如使用自然材料创造游戏区域，而非一律采购预制设施。参与过程也延伸到日后的使用与维护，需要儿童、教育人员、家长、社区以及不同管理部门共同理解责任。由此，设计者可提出三个检验问题：改造前后的环境指标是否有实际测量，不同活动区域是否满足不同儿童需求，以及维护职责与长期资源安排是否在设计阶段明确。上述是本刊分析框架，不是项目已证明的量化效果；这份2023年报告也不提供今天的覆盖率或未实测的温降数值。"
-          }
-        ],
-        "claims": [
-          {
-            "id": "bg-c-oasis-pilot",
-            "text": "2023年12月18日项目总结表示同年春完成十处试点改造与评估，报告时已有130多所学校采用OASIS庭院。",
-            "sourceIds": [
-              "bg-s-oasis-portico"
-            ],
-            "kind": "fact",
-            "verification": "verified"
-          },
-          {
-            "id": "bg-c-oasis-design",
-            "text": "OASIS项目总结记录儿童共同设计、家长参与制作、绿色与多样游戏空间、社区及管理部门参与场地使用和维护。",
-            "sourceIds": [
-              "bg-s-oasis-portico"
-            ],
-            "kind": "fact",
-            "verification": "verified"
-          },
-          {
-            "id": "bg-c-oasis-maintenance",
-            "text": "项目总结说明推广需考虑资源与低成本方案、材料设计标准和共同维护；环境实测、不同使用者需求与维护资源是本刊提出的分析框架，不能仅从改造数推断效果。",
-            "sourceIds": [
-              "bg-s-oasis-portico"
-            ],
-            "kind": "analysis",
-            "verification": "verified"
-          }
-        ],
-        "sources": [
-          {
-            "id": "bg-s-oasis-portico",
-            "canonicalUrl": "https://portico.urban-initiative.eu/news-and-events/news/oasis-takes-final-journal",
-            "publisher": "Urban Innovative Actions / Portico",
-            "title": "OASIS takes off! - Final Journal",
-            "publishedAt": "2023-12-18",
-            "retrievedAt": "2026-12-26T08:46:29Z",
-            "type": "primary",
-            "evidenceExcerpt": "（中文摘意）2023春完成10处试点，2023-12-18发布时130多学校采用；儿童共创、家长共造、社区参与，推广需材料设计标准和低成本替代、共同使用维护责任。项目方原报告，非独立评估。",
+            "evidenceExcerpt": "（中文摘意）线上日期2014-12-19，正式刊期2015年2月；摘要证实切除规模及操作影响瘢痕和心肌细胞周期。",
             "sourceStatus": "checked"
           }
         ],

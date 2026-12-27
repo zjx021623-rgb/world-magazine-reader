@@ -1,299 +1,190 @@
 {
   "schemaVersion": 1,
-  "id": "2026-12-26",
-  "date": "2026-12-26",
-  "revision": 2,
+  "id": "2026-12-27",
+  "revision": 1,
+  "date": "2026-12-27",
+  "publishedAt": "2026-12-27T00:26:34Z",
   "status": "published",
-  "coverage": {
-    "world": 0,
-    "tech": 1,
-    "business": 2,
-    "design": 0,
-    "science": 1,
-    "games": 0
-  },
-  "readingMinutes": 10,
   "articles": [
     {
-      "id": "hubble-magnetic-siphon",
-      "category": "science",
-      "title": "哈勃测得行星大气流向恒星：逃逸氢气可能经磁场导流",
-      "summary": "哈勃望远镜在距地约140光年的年轻恒星系统中测得氢气以每秒约100至400公里流向母恒星，研究团队以磁场导流模型解释这一反常现象，但其普遍性尚待更多样本检验。",
-      "eventAt": "2026-12-24",
-      "region": "太阳系外（距地球约140光年）",
-      "significance": "观测到的气体流向不同于研究团队原先预期；磁场导流模型为部分年轻近轨行星的大气演化提供一种可能机制。",
+      "id": "kyiv-civilian-energy",
+      "category": "world",
+      "title": "圣诞停火结束后基辅供暖受损：外交承诺如何经受民生考验？",
+      "summary": "12月26日，多家媒体报道俄乌节日停火结束后基辅民用能源服务再次受损。乌方称大量公寓楼失去供暖。双方对停火履行存在争议，后续外交安排仍待验证。",
+      "eventAt": "2026-12-26",
+      "publishedAt": "2026-12-27T00:26:34Z",
+      "region": "乌克兰基辅",
+      "significance": "冬季供暖、水电等公共服务能否持续，提供观察冲突降温和居民生活恢复的具体尺度。",
       "sections": [
         {
           "heading": "发生了什么",
-          "text": "2026年12月24日，NASA与ESA联合发布的哈勃空间望远镜研究成果（发表于《自然·天文学》）显示，天文学家在追踪一颗名为DS Tucanae A b的年轻海王星大小系外行星时，观测到意外的气体流向。该行星围绕一颗类太阳年轻恒星DS Tuc A公转，周期仅约8天、距离不足1300万公里。研究团队利用哈勃的紫外高分辨率光谱，测得从行星高层大气逃逸的氢气存在朝向母恒星的流动分量，速度约为每秒100至400公里，且在行星公转轨道的前后均探测到氢气信号。"
+          "text": "12月26日，《卫报》报道俄乌节日停火结束后冲突再度升级。乌克兰总统泽连斯基称，两次袭击造成基辅至少3000栋公寓楼失去供暖，并波及电力和供水设施。美联社也报道乌方通报民用供水服务中断、冲突恢复，具体损失及责任仍应依靠持续独立核验。"
         },
         {
           "heading": "为什么重要",
-          "text": "在传统行星演化图景中，近轨年轻行星主要受恒星强烈辐射与恒星风“向外剥离”。这次发现把焦点拉向了另一种物理机制——恒星与行星之间的磁相互作用。研究者将观测数据与莱顿大学合作者建立的模型比对后认为，当行星大气向外涌出到一定范围时，可能被年轻恒星复杂的磁场线捕获，如同被看不见的管道“虹吸”并沿磁力线导流至恒星磁极。如果这一解释成立，磁场结构可能与辐射等因素共同影响部分行星的大气长期演化，但单个系统不能证明其他行星也会如此。"
+          "text": "在严寒季节，能源中断并非只有经济损失；供暖、供水、电力相互依赖，住宅楼的公共设备停运可能使日常生活更加困难。停火安排可以给平民和基础设施修复留下空间，但短时停火并不意味着长期和平协议已经形成。"
         },
         {
-          "heading": "如何理解与下一步核查",
-          "text": "阅读这类天文报道，最容易混淆的是“直接拍摄”与“模型反演”。必须明确：哈勃测得的是紫外光谱中的气体运动速度，配图与“磁力线导流”均属基于光谱与数值模拟的模型解释，并非望远镜直接拍到气流管道。同时，研究团队模型估算当前流失率若按现速率外推可能超过每十亿年四个地球质量；这不是长期恒定速率的实测。团队同时提示随着恒星老化减弱、行星大气因失氢而金属元素比例上升，蒸发速率很可能放缓。这一机制究竟是个案还是年轻恒星系统的普遍规律，还需其他系统的观测支持；团队已有后续哈勃研究计划。"
+          "heading": "如何判断",
+          "text": "将外交声明与真实民生指标区分开来：后续关注供暖恢复、受影响住户援助、各方是否继续谈判以及是否有可信的独立核查。当前双方有关停火履行的说法不能当作已经独立认定的结果。"
         }
       ],
       "claims": [
         {
-          "id": "c-flow",
-          "text": "哈勃的紫外光谱观测测得DS Tucanae A b附近氢气朝向母恒星运动，速度约100至400公里/秒；该行星为海王星大小、轨道周期约8天、母星距地约140光年。",
+          "id": "c-w-energy",
+          "text": "乌总统称近期袭击造成基辅至少3000栋公寓楼无供暖，另有水电设施受损。",
           "sourceIds": [
-            "s-nasa",
-            "s-esa"
+            "s-guardian"
           ],
           "kind": "fact",
           "verification": "verified"
         },
         {
-          "id": "c-model",
-          "text": "恒星磁场线捕获并导流逃逸大气的“磁虹吸”图景属于研究团队结合数值模型给出的物理解释，而非直接成像拍摄。",
+          "id": "c-w-diplomacy",
+          "text": "节日停火结束后冲突恢复，双方对履行情况有争议，未来外交进展仍待核实。",
           "sourceIds": [
-            "s-nasa",
-            "s-esa"
+            "s-guardian",
+            "s-ap"
           ],
-          "kind": "analysis",
+          "kind": "uncertain",
           "verification": "verified"
         },
         {
-          "id": "c-scope",
-          "text": "研究团队估计当前失质量率可能超过每十亿年四个地球质量，但未来可能放缓；磁场导流的普遍性和实际长期演化尚待后续观测。",
+          "id": "c-w-impact",
+          "text": "公共能源服务恢复和外交承诺的后续执行是理解居民处境的观察尺度。",
           "sourceIds": [
-            "s-nasa",
-            "s-esa"
+            "s-guardian"
           ],
-          "kind": "uncertain",
+          "kind": "analysis",
           "verification": "verified"
         }
       ],
       "sources": [
         {
-          "id": "s-nasa",
-          "canonicalUrl": "https://science.nasa.gov/missions/hubble/nasas-hubble-telescope-spots-host-star-stripping-planets-atmosphere/",
-          "publisher": "NASA Hubble Mission Team",
-          "title": "NASA’s Hubble Telescope Spots Host Star Stripping Planet’s Atmosphere",
-          "publishedAt": "2026-12-24",
-          "retrievedAt": "2026-12-26T08:40:07Z",
-          "type": "primary",
-          "evidenceExcerpt": "（中文摘意）紫外观测显示 DS Tucanae A b 的氢气以每秒约100—400公里趋向恒星；团队结合模型，将这一方向解释为恒星磁场对逃逸大气的导流。",
+          "id": "s-guardian",
+          "canonicalUrl": "https://www.theguardian.com/world/2026/dec/26/kyiv-hit-missiles-after-christmas-ceasefire-ends-russia",
+          "publisher": "The Guardian",
+          "title": "Kyiv report on the Christmas truce and energy disruption",
+          "publishedAt": "2026-12-26",
+          "retrievedAt": "2026-12-27T00:21:55Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（中文摘意）报道援引乌总统称两次袭击使至少3000栋公寓楼断暖，并影响供电和供水；双方对停火违反情况说法不同。",
           "sourceStatus": "checked"
         },
         {
-          "id": "s-esa",
-          "canonicalUrl": "https://esahubble.org/news/heic2615/",
-          "publisher": "ESA/Hubble",
-          "title": "Hubble spots host star stripping planet’s atmosphere",
-          "publishedAt": "2026-12-24",
-          "retrievedAt": "2026-12-26T08:40:07Z",
-          "type": "primary",
-          "evidenceExcerpt": "（中文摘意）同一团队观测到氢气朝恒星运动约100—400公里/秒，行星为海王星大小、周期约8天、母星距地约140光年；比较模型后认为磁场导流最佳解释；估计当前流失率可超过每十亿年四个地球质量，长期可能放缓。",
+          "id": "s-ap",
+          "canonicalUrl": "https://apnews.com/article/russia-ukraine-war-christmas-ceasefire-truce-missiles-08ca5e9d0296462084e720b09efafcf0",
+          "publisher": "Associated Press",
+          "title": "Kyiv report after Christmas truce",
+          "publishedAt": "2026-12-26",
+          "retrievedAt": "2026-12-27T00:26:13Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（协调员独立实际打开全文并完成核验时记录UTC，原文L1814–1826；中文摘意）美联社报道乌方通报基辅民用供水受到影响，双方互相指责违反停火协议，后续节日停火仍属计划。",
           "sourceStatus": "checked"
         }
       ],
       "media": {
-        "kind": "licensed",
-        "url": "https://cdn.esahubble.org/archives/images/screen/heic2615a.jpg",
-        "alt": "艺术家概念图：行星逃逸的气体沿恒星磁场向恒星流动，非实拍",
-        "source": "https://esahubble.org/images/heic2615a/",
-        "rights": "CC-BY-4.0",
-        "credit": "NASA, ESA, R. Crawford (STScI)",
-        "aiDisclosure": ""
+        "kind": "none"
       },
       "readingMinutes": 3,
-      "verificationStatus": "verified",
-      "publishedAt": "2026-12-26T12:27:05Z"
+      "verificationStatus": "verified"
     },
     {
-      "id": "ny-data-centers",
+      "id": "chip-export-policy",
       "category": "tech",
-      "title": "纽约州签署数据中心监管法案：拟延长限制至2027年底，细则仍待后续立法",
-      "summary": "纽约州参议员12月24日确认州长前晚签署A11560，协商中的框架拟延长建设限制至2027年底、设社区收益与用电分类要求，但部分调整仍需立法，实际落地效果仍待核实。",
-      "eventAt": "2026-12-23",
-      "region": "美国纽约州",
-      "significance": "AI算力基建正从招商引资转向公用事业资费与地方治理博弈，纽约州立法的落地过程将成为观察成本分摊规则的关键样本。",
+      "title": "美国拟签芯片出口管制法案：中国商务部回应，生效状态仍待确认",
+      "summary": "12月25日，中国商务部回应美国总统拟签署出口管制现代化法案，表示反对并警告将采取反制。当前证据仅支持签署意向与官方立场，不等同法律已生效或反制措施已实施。",
+      "eventAt": "2026-12-25",
+      "publishedAt": "2026-12-27T00:23:25Z",
+      "region": "中国、美国",
+      "significance": "技术政策与传统贸易谈判可能沿不同轨道演变，应区分立法程序、实施细则和实际供应链影响。",
       "sections": [
         {
           "heading": "发生了什么",
-          "text": "纽约州参议员克里斯滕·冈萨雷斯于2026年12月24日发表官方声明，确认州长凯西·霍楚尔已于12月23日晚签署《负责任数据中心发展法案》（S.10642/A.11560）。参议员声明与《卫报》介绍了拟延长部分大型数据中心建设限制至2027年底的框架，包括社区参与、收益协议与用电客户分类。据当地媒体引用签署记录及批准备忘录，已获签署的条文与其后公布的协商调整不能混为一谈；部分调整需另经立法，具体期限与环境审查有关。拟取消特定州级税费优惠，不等于所有地方优惠都取消：符合条件的地方激励仍可能存在。发起人表示计划来年再推动完整方案。"
+          "text": "中国商务部12月25日19:51发布答记者问，回应美国总统12月24日接受采访时表示仍拟签署国会通过的《2026年出口管制现代化法案》。商务部重申反对该立法并表明若实施将采取反制措施。12月22日的中方官方回应已谈及芯片、通用算力及人工智能相关管制问题。美国之音12月25日报道也确认总统表达签署意愿。"
         },
         {
           "heading": "为什么重要",
-          "text": "这项法案触及了AI基建扩张中最核心的制度矛盾：当超大规模算力设施接入区域电网时，输变电扩容与峰值负荷成本究竟由谁承担。如果公用事业费率回收机制将新增电网扩容支出计入公共资费池，并未直接从算力项目中获益的普通居民和中小企业就可能被迫分摊电费。在协商框架中设立专门客户分类、调整优惠并引入社区回馈，意在把原本外溢到公共部门的成本重新内部化，但这套机制能否生效，高度依赖后续电价核定规则与具体项目合同的设计。"
+          "text": "半导体行业的供应链跨越芯片研发、晶圆制造、设备和软件等不同环节。贸易关系的改善并不自动意味着技术许可或跨境供应规则改变；市场主体需要分别判断法律条文、适用产品和执行机制。"
         },
         {
-          "heading": "如何理解与下一步核查",
-          "text": "看懂这类地方科技监管新闻，切忌把“州长签字”等同于“一切已成定局”。一方面，环保组织批评协商方案没有彻底禁建且改变早期环评安排，州长方面则顾及部分地方政府对数据中心税收的现实需求；另一方面，因部分协商条款仍须后续立法，当前难以评估最终约束力度。下一步值得持续核查三项指标：纽约州公用事业监管机构的电网影响评估结论、新客户分类下的具体资费分摊细则，以及社区收益协议是否具备公开可查的履约条款。"
+          "heading": "下一步观察",
+          "text": "此次应区分国会审议、总统签署与后续实施规则。现有已核来源并不能证明法案已正式签署，也不能证明中方已采取某项具体反制。后续以两国官方文件和实施公告为准，不把政治表态外推成即时结果。"
         }
       ],
       "claims": [
         {
-          "id": "c-law",
-          "text": "纽约州参议员克里斯滕·冈萨雷斯2026年12月24日声明确认，州长霍楚尔于12月23日晚签署S.10642/A.11560法案。",
+          "id": "c-t-position",
+          "text": "中国商务部12月25日就美国总统拟签署相关国会法案作正式回应。",
           "sourceIds": [
-            "s-ny"
+            "s-mofcom25",
+            "s-voa"
           ],
           "kind": "fact",
           "verification": "verified"
         },
         {
-          "id": "c-limit",
-          "text": "参议员陈述与媒体报道介绍拟延长部分项目建设限制至2027年底、社区收益和用电分类框架；当地报道指出协商调整仍需立法，拟取消特定州级优惠不排除有条件地方激励，期限还取决于环境审查。",
+          "id": "c-t-scope",
+          "text": "12月22日商务部回应提及芯片、算力、AI等相关管制立法。",
           "sourceIds": [
-            "s-ny",
-            "s-ny-report",
-            "s-ny-amendment"
+            "s-mofcom22"
           ],
           "kind": "fact",
           "verification": "verified"
         },
         {
-          "id": "c-cost",
-          "text": "若数据中心引发的电网扩容费用通过公共资费池分摊，非直接受益的普通用户可能承担相关成本，具体结果取决于监管规则与合同安排。",
+          "id": "c-t-uncertain",
+          "text": "已核材料不能证明法案签署生效或具体反制已实施。",
           "sourceIds": [
-            "s-ny",
-            "s-ny-report"
+            "s-mofcom25",
+            "s-voa"
+          ],
+          "kind": "uncertain",
+          "verification": "verified"
+        },
+        {
+          "id": "c-t-framework",
+          "text": "贸易谈判与技术管制可区别观察，实际影响需等待条文与执行细则。",
+          "sourceIds": [
+            "s-mofcom22",
+            "s-mofcom25"
           ],
           "kind": "analysis",
           "verification": "verified"
-        },
-        {
-          "id": "c-effect",
-          "text": "该法案的实际执行力度、对居民电价的影响以及社区回馈兑现效果仍有待后续立法与落地数据观察。",
-          "sourceIds": [
-            "s-ny",
-            "s-ny-report"
-          ],
-          "kind": "uncertain",
-          "verification": "verified"
         }
       ],
       "sources": [
         {
-          "id": "s-ny",
-          "canonicalUrl": "https://www.nysenate.gov/newsroom/press-releases/2026/kristen-gonzalez/statement-senator-kristen-gonzalez-signing",
-          "publisher": "New York State Senate — Senator Kristen Gonzalez",
-          "title": "Statement from Senator Kristen Gonzalez on the Signing of the Responsible Data Center Development Act",
-          "publishedAt": "2026-12-24",
-          "retrievedAt": "2026-12-26T08:40:00Z",
-          "type": "primary",
-          "evidenceExcerpt": "（中文摘意）法案牵头人12月24日官网声明称 A11560 前一晚获州长签署，并提到建设限制延续至2027年底、公众听证、社区收益协议及新的用电客户分类。",
-          "sourceStatus": "checked"
-        },
-        {
-          "id": "s-ny-report",
-          "canonicalUrl": "https://www.theguardian.com/us-news/2026/dec/25/new-york-kathy-hochul-datacenters",
-          "publisher": "The Guardian",
-          "title": "New York governor extends moratorium on datacenters until end of 2027",
+          "id": "s-mofcom25",
+          "canonicalUrl": "https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_4f1aca32e418439db04c76bdc83e97a6.html",
+          "publisher": "中国商务部",
+          "title": "商务部新闻发言人就美拟签署《2026年出口管制现代化法案》答记者问",
           "publishedAt": "2026-12-25",
-          "retrievedAt": "2026-12-26T08:40:07Z",
-          "type": "secondary",
-          "evidenceExcerpt": "（中文摘意）报道指出大型新数据中心建设限制延至2027年底，并涉及社区收益、成本和后续监管；它记录报道时点，非正式签署时间。",
-          "sourceStatus": "checked"
-        },
-        {
-          "id": "s-ny-amendment",
-          "canonicalUrl": "https://www.fingerlakes1.com/2026/12/24/hochul-signs-data-center-law-protections-limitations/",
-          "publisher": "FingerLakes1.com",
-          "title": "Hochul signs data center law: What it protects, and what it leaves open",
-          "publishedAt": "2026-12-24",
-          "retrievedAt": "2026-12-26T08:40:00Z",
-          "type": "secondary",
-          "evidenceExcerpt": "（中文摘意）当地报道引用签署记录与批准备忘录，区分已签法与待立法的协商调整；六个月延长与环境审查完成相关，拟取消特定州级优惠但地方激励可有条件保留。",
-          "sourceStatus": "checked"
-        }
-      ],
-      "media": {
-        "kind": "none"
-      },
-      "readingMinutes": 2,
-      "verificationStatus": "verified",
-      "publishedAt": "2026-12-26T12:27:05Z"
-    },
-    {
-      "id": "nz-lamb-tariff",
-      "category": "business",
-      "title": "美贸委建议对进口羊肉设四年分档配额关税，新西兰反对但最终决定在白宫",
-      "summary": "美国国际贸易委员会三委员12月23日建议为期四年的三档关税配额，新西兰贸易部长次日反对并担忧农户和消费者成本；这是建议阶段，最终措施仍由美国总统决定。",
-      "eventAt": "2026-12-23",
-      "region": "美国 / 新西兰 / 澳大利亚",
-      "significance": "这是美方针对进口农产品的全球保障措施程序节点，折射出本土牧业保护诉求与跨境食品供应链成本之间的张力。",
-      "sections": [
-        {
-          "heading": "发生了什么",
-          "text": "2026年12月23日，美国国际贸易委员会（USITC）就羊肉全球保障措施调查（TA-201-080）公布救济建议：主席布雷特·多伊尔与另外两名委员建议美国总统实施为期四年的关税配额（TRQ），三档税率分别为12.5%、22%和30%，并按历史份额在配额内分配国别额度——澳大利亚占73%、新西兰占26%、其余国家占1%，同时建议不与其他附加关税叠加（反倾销及反补贴税除外）；关税档位与建议国别额度为不同维度，不是统一加税。次日，新西兰贸易与投资部长托德·麦克莱发表声明表示失望与反对，称此举将损害新西兰牧民利益并推高美国消费者价格。"
-        },
-        {
-          "heading": "为什么重要",
-          "text": "保障措施中的分档关税配额是一种典型的“分级闸门”设计：建议者希望维持多数既有贸易，同时对不同累计进口量设置税档，并提出支持国内牧业和加工的计划；第一档也不是零关税，而是12.5%。这些是建议设计及目标，并非实际保护效果。但贸易保护往往伴随双向传导——麦克莱根据新西兰2025年约3万吨对美羊肉出口量估计约三分之二不受新增税负影响，其余部分可能承受增税，并主张新西兰羊肉反而扩大了美国餐饮与商超的高端消费需求。究竟是“挤压本土”还是“做大蛋糕”，正是此类贸易救济争议的核心分歧。"
-        },
-        {
-          "heading": "如何理解与下一步核查",
-          "text": "面对关税新闻，最关键的判断是区分“机构建议”与“已生效政策”。USITC明确说明，最终报告将于2027年1月11日前提交白宫，是否采取救济、采用何种税率与额度完全由美国总统决定，当前并未实施。此外，即便未来落地，关税向终端零售价的传导幅度也不是简单的数学叠加，还取决于出口商是否让利、澳大利亚与新西兰配额内供应弹性、以及美国商超与餐饮渠道的替代采购能力。新西兰部长预计美国总统将于2027年3月前作出最终决定，并表示计划在最终决定前赴美会谈；这是部长预期，不是美国已公布的正式生效日。"
-        }
-      ],
-      "claims": [
-        {
-          "id": "c-proposal",
-          "text": "USITC三名委员建议四年按累计进口量的三档税率12.5%、22%、30%，建议配额内澳大利亚73%、新西兰26%、其他国家1%，并建议配套国内产业扶持。",
-          "sourceIds": [
-            "s-usitc"
-          ],
-          "kind": "fact",
-          "verification": "verified"
-        },
-        {
-          "id": "c-reaction",
-          "text": "新西兰部长麦克莱12月24日反对该建议，按2025年约3万吨对美羊肉出口量估计约三分之二不受新增税负影响，并认为其余部分增加关税将影响农户和消费者。",
-          "sourceIds": [
-            "s-nz"
-          ],
-          "kind": "fact",
-          "verification": "verified"
-        },
-        {
-          "id": "c-status",
-          "text": "USITC称最终报告拟于2027年1月11日前提交，由总统决定措施；新西兰部长预计2027年3月前作出决定，仍非已生效政策。",
-          "sourceIds": [
-            "s-usitc",
-            "s-nz"
-          ],
-          "kind": "fact",
-          "verification": "verified"
-        },
-        {
-          "id": "c-price",
-          "text": "若关税最终落地，其向美国终端零售价格的实际传导幅度取决于供需弹性与渠道分摊，尚待后续验证。",
-          "sourceIds": [
-            "s-usitc",
-            "s-nz"
-          ],
-          "kind": "uncertain",
-          "verification": "verified"
-        }
-      ],
-      "sources": [
-        {
-          "id": "s-usitc",
-          "canonicalUrl": "https://www.usitc.gov/press_room/news_release/2026/er1223_69710.htm",
-          "publisher": "US International Trade Commission",
-          "title": "USITC Announces Remedy Recommendations in Global Safeguard Investigation on Lamb Meat",
-          "publishedAt": "2026-12-23",
-          "retrievedAt": "2026-12-26T08:40:00Z",
+          "retrievedAt": "2026-12-27T00:21:49Z",
           "type": "primary",
-          "evidenceExcerpt": "（中文摘意）三委员建议四年三档按累计数量区分、税率12.5/22/30%，配额内份额澳73/新26/其他1；另建议产业扶持、不叠加多数附加税，报告1月11日前呈总统，由总统决定。",
+          "evidenceExcerpt": "（中文摘意）官方页面显示12月25日19:51，回应特朗普拟签署法案，表达反对与未来反制立场。",
           "sourceStatus": "checked"
         },
         {
-          "id": "s-nz",
-          "canonicalUrl": "https://beehive.govt.nz/release/statement-trade-and-investment-minister-todd-mcclay-us-lamb-tariffs",
-          "publisher": "New Zealand Government — Trade and Investment Minister",
-          "title": "Statement from Trade and Investment Minister Todd McClay on US lamb tariffs",
-          "publishedAt": "2026-12-24",
-          "retrievedAt": "2026-12-26T08:40:00Z",
+          "id": "s-mofcom22",
+          "canonicalUrl": "https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_a9a02d7d0315477ea8d2fe44b020cdc5.html?type=content",
+          "publisher": "中国商务部",
+          "title": "商务部新闻发言人就美国会审议通过《2026年出口管制现代化法案》答记者问",
+          "publishedAt": "2026-12-22",
+          "retrievedAt": "2026-12-27T00:21:49Z",
           "type": "primary",
-          "evidenceExcerpt": "（中文摘意）部长反对，按2025年新西兰对美羊肉出口约3万吨估算约三分之二不受增税影响，其余面临增加；预计总统3月前决定并计划赴美会谈。",
+          "evidenceExcerpt": "（中文摘意）12月22日回应列举相关立法并表达对芯片、算力及AI产供链影响的关切。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s-voa",
+          "canonicalUrl": "https://www.voachinese.com/a/trump-to-sign-chip-export-controls-bill-putting-u-s--china-trade-truce-in-new-jeopardy-20261224/8239724.html",
+          "publisher": "美国之音",
+          "title": "特朗普表示将签署芯片出口管制法案，美中贸易休战延后的“稳定性”恐添变数",
+          "publishedAt": "2026-12-25",
+          "retrievedAt": "2026-12-27T00:21:55Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（中文摘意）报道总统12月24日接受采访称将签署，报道当时法案仍等待签字。",
           "sourceStatus": "checked"
         }
       ],
@@ -301,220 +192,100 @@
         "kind": "none"
       },
       "readingMinutes": 3,
-      "verificationStatus": "verified",
-      "publishedAt": "2026-12-26T12:27:05Z"
+      "verificationStatus": "verified"
     },
     {
-      "id": "boj-bond-liquidity",
+      "id": "japan-fy2027-draft",
       "category": "business",
-      "title": "日本央行发布债券市场小组纪要：部分参与者认为减买国债后流动性改善",
-      "summary": "日本央行12月24日发布12月7日至8日债券市场小组纪要，部分与会机构认为缩减购债后日债价格发现与流动性改善，但超长端与非基准券摩擦仍在；纪要并非新利率政策。",
-      "eventAt": "2026-12-24",
+      "title": "日本2027财年预算草案达151.66万亿日元：总额增长背后的收支账",
+      "summary": "12月25日，日本政府确定2027财年一般会计预算草案，总额151.6587万亿日元，较上年度初始预算增24%。财务省同时列出税收、债券发行和国债费，草案需经后续审议。",
+      "eventAt": "2026-12-25",
+      "publishedAt": "2026-12-27T00:23:25Z",
       "region": "日本",
-      "significance": "国债市场流动性是央行退出大规模购债的“压力表”，直接关系金融机构的利率对冲效率与主权债定价稳定。",
+      "significance": "财政扩张既要看支出规模，也要结合税收、借款和偿债成本观察。",
       "sections": [
         {
           "heading": "发生了什么",
-          "text": "2026年12月24日，日本央行金融市场局发布第25轮“债券市场小组”会议纪要，汇总了12月7日至8日与商业银行、证券公司及买方机构代表交流的观点。纪要显示，部分与会者认为，随着日本央行缩减日本国债（JGB）购买规模、市场可交易国债供给增加，债券市场流动性与功能呈改善趋势，经济基本面及财政货币政策预期更容易反映在利率中，收益率曲线扭曲有所减轻，参与国债市场的投资者类型也在拓宽。"
+          "text": "日本财务省12月25日公布的2027财年一般会计预算草案列出：总支出151.6587万亿日元，上一财年初始预算122.3092万亿日元，增长24%。预算收入包括租税及印花收入99.761万亿日元、公债收入39.512万亿日元，支出中的国债费34.6657万亿日元。时事通讯社报道日本政府已经采纳该草案，并提及将必要开支更多纳入初始预算的编制调整。"
         },
         {
           "heading": "为什么重要",
-          "text": "央行购买国债可影响市场利率和可流通筹码。如果购债规模过大、其他交易者可交易供给不足，成交和价格发现可能受限；但购债亦可在市场承压时提供支持，不能把价差变化都归因于央行。从市场微观结构看，在其他条件相同的前提下，央行减少购买意味着更多可交易供给回到二级市场，叠加更广泛的交易对手参与，可能有助于改善成交深度与定价效率。然而纪要同时揭示了“不均衡修复”的现实：在超长期限以及央行持有该券份额较高的非基准券种上，流动性依然偏低；在市场承压或大额交易时买卖价差仍会走阔，部分与会者还提到券商风险承受能力及国债拍卖结果波动之间的关系，属于他们的观察。"
+          "text": "初始预算同比增幅不能直接等同实际全年支出增幅。若部分过去放在追加预算中的项目进入初始预算，比较口径会改变。预算中的税收是预测而非已经到账的收入，国债费则是理解财政空间的另一项重要指标。"
         },
         {
-          "heading": "如何理解与下一步核查",
-          "text": "阅读央行技术性纪要时，必须守住两条边界：第一，债券市场小组纪要是央行金融市场部门与一线交易机构的沟通记录，属于市场微结构评估，而非新的利率政策决定，不能由此直接推导下一次政策利率走向。第二，央行减买国债并非自动保证市场持续平稳——部分与会者建议对2027年4月后的购债安排保持可预期沟通，并在利率剧烈波动或流动性骤降时保留灵活干预空间。下一步应重点核查日本央行后续对2027年4月起购债节奏与期限分档的正式说明。"
+          "heading": "如何读预算",
+          "text": "把预算理解为政府未来一段时期的收支计划：总额告诉我们支出规模，税收预测说明筹资假设，新发公债说明融资需求，国债费说明既有债务负担。观察后续国会审议、预算执行与税收实际表现。这里的数字均为草案口径，不是已经发生的收支。"
         }
       ],
       "claims": [
         {
-          "id": "c-minutes",
-          "text": "日本央行金融市场局于2026年12月24日发布了12月7日至8日召开的第25轮债券市场小组会议纪要。",
+          "id": "c-b-total",
+          "text": "12月25日财务省表列总额151.6587万亿日元、前一年初始122.3092万亿日元、增24%。",
           "sourceIds": [
-            "s-boj"
+            "s-mof",
+            "s-jiji"
           ],
           "kind": "fact",
           "verification": "verified"
         },
         {
-          "id": "c-market-view",
-          "text": "纪要记录部分市场参与者认为，随着央行缩减购债，日债市场功能、流动性与价格发现呈改善趋势，但超长期限与非基准券流动性仍偏低。",
+          "id": "c-b-finance",
+          "text": "草案租税印花收入99.761万亿、公债收入39.512万亿、国债费34.6657万亿日元。",
           "sourceIds": [
-            "s-boj"
+            "s-mof"
           ],
           "kind": "fact",
           "verification": "verified"
         },
         {
-          "id": "c-mechanism",
-          "text": "在其他条件相同的情况下，央行减买带来的可交易供给与多元交易对手增加可能改善成交与定价，但受限于券商风险承受度与期限失衡，并非普遍保证。",
+          "id": "c-b-boundary",
+          "text": "初始预算与实际全年支出不同，税收为预测，草案并非已经执行。",
           "sourceIds": [
-            "s-boj"
+            "s-mof",
+            "s-jiji"
           ],
           "kind": "analysis",
-          "verification": "verified"
-        },
-        {
-          "id": "c-policy-boundary",
-          "text": "该文件为市场小组交流纪要，属于市场运行与操作沟通记录，不构成日本央行新的利率政策决定。",
-          "sourceIds": [
-            "s-boj"
-          ],
-          "kind": "fact",
           "verification": "verified"
         }
       ],
       "sources": [
         {
-          "id": "s-boj",
-          "canonicalUrl": "https://www.boj.or.jp/en/paym/bond/mbond_list/mbond261224.pdf",
-          "publisher": "Bank of Japan, Financial Markets Department",
-          "title": "Minutes of the 25th Round of the Bond Market Group Meetings",
-          "publishedAt": "2026-12-24",
-          "retrievedAt": "2026-12-26T08:40:07Z",
-          "type": "primary",
-          "evidenceExcerpt": "（中文摘意）12月24日纪要汇总7、8日三个市场小组交流：参与者讨论减买后市场供应及价格发现有所改善，但超长和非基准券仍有流动性摩擦，并对将来操作沟通表达观点。",
-          "sourceStatus": "checked"
-        }
-      ],
-      "media": {
-        "kind": "none"
-      },
-      "readingMinutes": 2,
-      "verificationStatus": "verified",
-      "publishedAt": "2026-12-26T12:27:05Z"
-    },
-    {
-      "id": "deep-ai-public-cost",
-      "category": "deep",
-      "title": "AI算力扩张的公共成本谁来承担？从纽约州新法案看电网、激励与地方治理的底层账本",
-      "summary": "以纽约州12月签署数据中心监管法案为切口，拆解算力需求超过电网承载时的成本外溢机制、多方激励错位、反例边界，并提供可直接迁移的四步判断框架。",
-      "eventAt": "2026-12-23",
-      "region": "美国纽约州 / 通用公共治理机制",
-      "significance": "帮助读者跳出“支持科技”或“反对基建”的二元站队，看清高耗能数字基建如何在电价、税收与社区之间重新分配成本与收益。",
-      "sections": [
-        {
-          "heading": "一、现实切口：一纸法案背后的未完拉锯",
-          "text": "2026年12月23日晚，纽约州州长霍楚尔签署《负责任数据中心发展法案》（S.10642/A.11560）。参议员次日声明与媒体报道介绍拟延长部分大型数据中心建设限制至2027年底、社区参与及收益协议、专门用电客户分类等框架。当地报道指出，已经签署的法规不同于其后宣布的协商调整，仍需立法的内容不能当作所有已生效条款；部分州级优惠拟终止，符合条件的地方激励仍可能存在。这并非孤立的地方政治博弈，而是AI算力扩张撞上物理基础设施边界的缩影：当数据中心从常规企业机房演变为高密度电力与冷却负荷节点，原本按商业招商逻辑处理的项目，开始被迫接受公共定价与环境治理的重新审视。"
-        },
-        {
-          "heading": "二、核心机制：容量充裕与容量过载是两套完全不同的账",
-          "text": "讨论算力中心的公共成本，首先要区分一个决定性前提：当地电网与接入系统是否存在富余容量。在电力供给充裕、输变电线路仍有冗余的地区，新增大工业用电负荷有时反而能摊薄既有电网的固定运维成本，对本地电力系统形成正向贡献。然而，当新增算力需求超过现有发电、输电或并网连接容量时，情况就会发生质变——系统可能需要新建或升级相关设施、调整负荷或采用其他供能方案，具体取决于瓶颈位置以及可行替代方案。在许多传统的公用事业费率回收框架下，这些面向未来的资本开支如果未被合同锁定由新增大客户独立承担，就可能被纳入全体用户的公共资费池。换言之，真正引发争议的往往不是“数据中心用不用电”，而是“为满足它而提前扩建的电网成本，最终写进了谁的账单”。"
-        },
-        {
-          "heading": "三、激励结构与反例：为什么各方算的不是同一本账",
-          "text": "即便规则制定者试图做到公平，监管框架、电力合同与成本回收机制依然会塑造截然不同的多方激励（以下为通用经济学与公用事业监管分析，不构成对纽约州单地执行结果的实证断言）。对算力投资方而言，若投资者认为算力尽早投入运行可以带来竞争优势，其可能重视接入速度、优惠与成本的可预测性；若市场需求下降或环保要求影响运营，这种取舍也会改变；对地方政府而言，如果项目能够形成新增税基或施工需求，地方政府可能希望保留投资，但净财政效益取决于优惠、公共支出与项目实际运行；而对周边居民而言，税收未必直接转化为个人减负，电价波动、水资源竞争与土地占用却是长期感受。这里存在一个极易被忽视的区分：项目宣传中常把“建设期短期施工岗位”与“投运后长期常驻岗位”混为一谈，建设期与投运期的人员结构不同，长期岗位数量需依据实际项目披露而非行业刻板印象，社区实际获得的回馈究竟是可核查的专项资金，还是停留在口头的间接溢出，必须分开核查。反过来讲，一味妖魔化数据中心也有盲区：若企业通过专属购电协议全额承担并网扩容费、选址在可再生能源富余且水资源压力低的区域、并签订公开可审计的社区协议，地方和企业就可能形成更可接受的成本收益安排；实际净收益仍需项目数据验证。"
-        },
-        {
-          "heading": "四、可迁移的实用四问：判断任何高耗能基建争议的最小工具箱",
-          "text": "面对纽约州法案后续落地，或未来你在本地遇到的任何大型算力中心、新能源电站与工业园区争议，可以用以下四个具体问题快速建立独立判断——需要说明的是，这四问是帮助你定位信息缺口的分析框架，本身不预设“该建或不该建”的必然结论：\n1. 成本分摊怎么写：新增电网扩容、输电升级与峰荷保障费用，是走独立客户分类和专属合同由企业全额买单，还是存在转入公共电费池的通道？\n2. 就业口径怎么拆：官方或企业公布的就业数字中，有多少是建设期的临时岗位，有多少是投运后持续存在的本地长期岗位？\n3. 环保与资源约束怎么验：水耗、能耗与清洁电力承诺是否附带可独立核查的年度披露与违约罚则，还是缺乏中期节点的远期愿景？\n4. 社区回馈怎么落：税收优惠收紧或社区收益协议签署后，资金是否锁定用于当地电网减负、生态修复或公共服务，并接受公开审计？\n最终，纽约州新法案在成本隔离、社区收益与产业留存上的真实效果，仍取决于后续立法细则与投运后的公开数据，而非签约当天的口号。"
-        }
-      ],
-      "claims": [
-        {
-          "id": "c-context",
-          "text": "纽约州A11560于12月23日晚签署；参议员及媒体介绍拟延长部分建设限制及社区要求、用电分类等协商框架，当地报道指出部分调整仍待立法且地方激励可能有条件保留。",
-          "sourceIds": [
-            "s-ny",
-            "s-ny-report",
-            "s-ny-amendment"
-          ],
-          "kind": "fact",
-          "verification": "verified"
-        },
-        {
-          "id": "c-resource",
-          "text": "当算力需求超过电网承载与并网连接容量时，可能触发扩容与费用分摊问题；而在存在富余容量的地区，新增负荷对系统的影响方向可能不同。",
-          "sourceIds": [
-            "s-ny",
-            "s-ny-report"
-          ],
-          "kind": "analysis",
-          "verification": "verified"
-        },
-        {
-          "id": "c-incentives",
-          "text": "公用事业费用回收规则、购电合同与监管设计会深刻影响企业、地方政府与居民间的分配激励；该机制属通用分析，非纽约州已落地实证。",
-          "sourceIds": [
-            "s-ny",
-            "s-ny-report"
-          ],
-          "kind": "analysis",
-          "verification": "verified"
-        },
-        {
-          "id": "c-community",
-          "text": "评估数据中心对地方的真实收益时，需将建设期短期施工岗位、投运后长期常驻岗位以及社区回馈条款的实际履约分开核查。",
-          "sourceIds": [
-            "s-ny",
-            "s-ny-report"
-          ],
-          "kind": "analysis",
-          "verification": "verified"
-        },
-        {
-          "id": "c-four-questions",
-          "text": "围绕成本分摊、就业拆分、环保核查与社区回馈的四问构成可迁移的判断框架，用于识别关键证据缺口而非保证特定政策结论。",
-          "sourceIds": [
-            "s-ny",
-            "s-ny-report"
-          ],
-          "kind": "analysis",
-          "verification": "verified"
-        },
-        {
-          "id": "c-outcome",
-          "text": "纽约州新法案对实际电价成本、社区收益兑现以及数据中心项目选址迁移的真实效果，尚待后续立法与运行数据验证。",
-          "sourceIds": [
-            "s-ny",
-            "s-ny-report"
-          ],
-          "kind": "uncertain",
-          "verification": "verified"
-        }
-      ],
-      "sources": [
-        {
-          "id": "s-ny",
-          "canonicalUrl": "https://www.nysenate.gov/newsroom/press-releases/2026/kristen-gonzalez/statement-senator-kristen-gonzalez-signing",
-          "publisher": "New York State Senate — Senator Kristen Gonzalez",
-          "title": "Statement from Senator Kristen Gonzalez on the Signing of the Responsible Data Center Development Act",
-          "publishedAt": "2026-12-24",
-          "retrievedAt": "2026-12-26T08:40:00Z",
-          "type": "primary",
-          "evidenceExcerpt": "（中文摘意）法案牵头人12月24日官网声明称 A11560 前一晚获州长签署，并提到建设限制延续至2027年底、公众听证、社区收益协议及新的用电客户分类。",
-          "sourceStatus": "checked"
-        },
-        {
-          "id": "s-ny-report",
-          "canonicalUrl": "https://www.theguardian.com/us-news/2026/dec/25/new-york-kathy-hochul-datacenters",
-          "publisher": "The Guardian",
-          "title": "New York governor extends moratorium on datacenters until end of 2027",
+          "id": "s-mof",
+          "canonicalUrl": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2027/seifuan2027/03.pdf",
+          "publisher": "日本财务省",
+          "title": "令和9年度一般会计岁入岁出概算",
           "publishedAt": "2026-12-25",
-          "retrievedAt": "2026-12-26T08:40:07Z",
-          "type": "secondary",
-          "evidenceExcerpt": "（中文摘意）报道指出大型新数据中心建设限制延至2027年底，并涉及社区收益、成本和后续监管；它记录报道时点，非正式签署时间。",
+          "retrievedAt": "2026-12-27T00:21:49Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）原表单位亿日元：前年度1223092、草案1516587，24%；租税印花997610、公债395120、国债费346657。",
           "sourceStatus": "checked"
         },
         {
-          "id": "s-ny-amendment",
-          "canonicalUrl": "https://www.fingerlakes1.com/2026/12/24/hochul-signs-data-center-law-protections-limitations/",
-          "publisher": "FingerLakes1.com",
-          "title": "Hochul signs data center law: What it protects, and what it leaves open",
-          "publishedAt": "2026-12-24",
-          "retrievedAt": "2026-12-26T08:40:00Z",
+          "id": "s-jiji",
+          "canonicalUrl": "https://www.nippon.com/en/articles/-/59546",
+          "publisher": "Jiji Press / Nippon.com",
+          "title": "Japan Adopts Record 151-T.-Yen Draft Budget for FY 2027",
+          "publishedAt": "2026-12-25",
+          "retrievedAt": "2026-12-27T00:21:49Z",
           "type": "secondary",
-          "evidenceExcerpt": "（中文摘意）当地报道引用签署记录与批准备忘录，区分已签法与待立法的协商调整；六个月延长与环境审查完成相关，拟取消特定州级优惠但地方激励可有条件保留。",
+          "evidenceExcerpt": "（中文摘意）时事通讯社确认政府12月25日采纳草案与初始预算对照，说明预算编制调整方向。",
           "sourceStatus": "checked"
         }
       ],
       "media": {
         "kind": "none"
       },
-      "readingMinutes": 7,
-      "verificationStatus": "verified",
-      "publishedAt": "2026-12-26T12:27:05Z"
+      "readingMinutes": 3,
+      "verificationStatus": "verified"
     }
   ],
-  "publishedAt": "2026-12-26T12:27:05Z"
+  "coverage": {
+    "world": 1,
+    "tech": 1,
+    "business": 1,
+    "design": 0,
+    "science": 0,
+    "games": 0
+  },
+  "readingMinutes": 9
 }

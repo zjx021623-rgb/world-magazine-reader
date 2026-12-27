@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "id": "2026-12-27",
+  "revision": 1,
+  "date": "2026-12-27",
+  "publishedAt": "2026-12-27T00:26:34Z",
+  "status": "published",
+  "articles": [
+    {
+      "id": "kyiv-civilian-energy",
+      "category": "world",
+      "title": "圣诞停火结束后基辅供暖受损：外交承诺如何经受民生考验？",
+      "summary": "12月26日，多家媒体报道俄乌节日停火结束后基辅民用能源服务再次受损。乌方称大量公寓楼失去供暖。双方对停火履行存在争议，后续外交安排仍待验证。",
+      "eventAt": "2026-12-26",
+      "publishedAt": "2026-12-27T00:26:34Z",
+      "region": "乌克兰基辅",
+      "significance": "冬季供暖、水电等公共服务能否持续，提供观察冲突降温和居民生活恢复的具体尺度。",
+      "sections": [
+        {
+          "heading": "发生了什么",
+          "text": "12月26日，《卫报》报道俄乌节日停火结束后冲突再度升级。乌克兰总统泽连斯基称，两次袭击造成基辅至少3000栋公寓楼失去供暖，并波及电力和供水设施。美联社也报道乌方通报民用供水服务中断、冲突恢复，具体损失及责任仍应依靠持续独立核验。"
+        },
+        {
+          "heading": "为什么重要",
+          "text": "在严寒季节，能源中断并非只有经济损失；供暖、供水、电力相互依赖，住宅楼的公共设备停运可能使日常生活更加困难。停火安排可以给平民和基础设施修复留下空间，但短时停火并不意味着长期和平协议已经形成。"
+        },
+        {
+          "heading": "如何判断",
+          "text": "将外交声明与真实民生指标区分开来：后续关注供暖恢复、受影响住户援助、各方是否继续谈判以及是否有可信的独立核查。当前双方有关停火履行的说法不能当作已经独立认定的结果。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-w-energy",
+          "text": "乌总统称近期袭击造成基辅至少3000栋公寓楼无供暖，另有水电设施受损。",
+          "sourceIds": [
+            "s-guardian"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-w-diplomacy",
+          "text": "节日停火结束后冲突恢复，双方对履行情况有争议，未来外交进展仍待核实。",
+          "sourceIds": [
+            "s-guardian",
+            "s-ap"
+          ],
+          "kind": "uncertain",
+          "verification": "verified"
+        },
+        {
+          "id": "c-w-impact",
+          "text": "公共能源服务恢复和外交承诺的后续执行是理解居民处境的观察尺度。",
+          "sourceIds": [
+            "s-guardian"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s-guardian",
+          "canonicalUrl": "https://www.theguardian.com/world/2026/dec/26/kyiv-hit-missiles-after-christmas-ceasefire-ends-russia",
+          "publisher": "The Guardian",
+          "title": "Kyiv report on the Christmas truce and energy disruption",
+          "publishedAt": "2026-12-26",
+          "retrievedAt": "2026-12-27T00:21:55Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（中文摘意）报道援引乌总统称两次袭击使至少3000栋公寓楼断暖，并影响供电和供水；双方对停火违反情况说法不同。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s-ap",
+          "canonicalUrl": "https://apnews.com/article/russia-ukraine-war-christmas-ceasefire-truce-missiles-08ca5e9d0296462084e720b09efafcf0",
+          "publisher": "Associated Press",
+          "title": "Kyiv report after Christmas truce",
+          "publishedAt": "2026-12-26",
+          "retrievedAt": "2026-12-27T00:26:13Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（协调员独立实际打开全文并完成核验时记录UTC，原文L1814–1826；中文摘意）美联社报道乌方通报基辅民用供水受到影响，双方互相指责违反停火协议，后续节日停火仍属计划。",
+          "sourceStatus": "checked"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 3,
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "chip-export-policy",
+      "category": "tech",
+      "title": "美国拟签芯片出口管制法案：中国商务部回应，生效状态仍待确认",
+      "summary": "12月25日，中国商务部回应美国总统拟签署出口管制现代化法案，表示反对并警告将采取反制。当前证据仅支持签署意向与官方立场，不等同法律已生效或反制措施已实施。",
+      "eventAt": "2026-12-25",
+      "publishedAt": "2026-12-27T00:23:25Z",
+      "region": "中国、美国",
+      "significance": "技术政策与传统贸易谈判可能沿不同轨道演变，应区分立法程序、实施细则和实际供应链影响。",
+      "sections": [
+        {
+          "heading": "发生了什么",
+          "text": "中国商务部12月25日19:51发布答记者问，回应美国总统12月24日接受采访时表示仍拟签署国会通过的《2026年出口管制现代化法案》。商务部重申反对该立法并表明若实施将采取反制措施。12月22日的中方官方回应已谈及芯片、通用算力及人工智能相关管制问题。美国之音12月25日报道也确认总统表达签署意愿。"
+        },
+        {
+          "heading": "为什么重要",
+          "text": "半导体行业的供应链跨越芯片研发、晶圆制造、设备和软件等不同环节。贸易关系的改善并不自动意味着技术许可或跨境供应规则改变；市场主体需要分别判断法律条文、适用产品和执行机制。"
+        },
+        {
+          "heading": "下一步观察",
+          "text": "此次应区分国会审议、总统签署与后续实施规则。现有已核来源并不能证明法案已正式签署，也不能证明中方已采取某项具体反制。后续以两国官方文件和实施公告为准，不把政治表态外推成即时结果。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-t-position",
+          "text": "中国商务部12月25日就美国总统拟签署相关国会法案作正式回应。",
+          "sourceIds": [
+            "s-mofcom25",
+            "s-voa"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-t-scope",
+          "text": "12月22日商务部回应提及芯片、算力、AI等相关管制立法。",
+          "sourceIds": [
+            "s-mofcom22"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-t-uncertain",
+          "text": "已核材料不能证明法案签署生效或具体反制已实施。",
+          "sourceIds": [
+            "s-mofcom25",
+            "s-voa"
+          ],
+          "kind": "uncertain",
+          "verification": "verified"
+        },
+        {
+          "id": "c-t-framework",
+          "text": "贸易谈判与技术管制可区别观察，实际影响需等待条文与执行细则。",
+          "sourceIds": [
+            "s-mofcom22",
+            "s-mofcom25"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s-mofcom25",
+          "canonicalUrl": "https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_4f1aca32e418439db04c76bdc83e97a6.html",
+          "publisher": "中国商务部",
+          "title": "商务部新闻发言人就美拟签署《2026年出口管制现代化法案》答记者问",
+          "publishedAt": "2026-12-25",
+          "retrievedAt": "2026-12-27T00:21:49Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）官方页面显示12月25日19:51，回应特朗普拟签署法案，表达反对与未来反制立场。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s-mofcom22",
+          "canonicalUrl": "https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_a9a02d7d0315477ea8d2fe44b020cdc5.html?type=content",
+          "publisher": "中国商务部",
+          "title": "商务部新闻发言人就美国会审议通过《2026年出口管制现代化法案》答记者问",
+          "publishedAt": "2026-12-22",
+          "retrievedAt": "2026-12-27T00:21:49Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）12月22日回应列举相关立法并表达对芯片、算力及AI产供链影响的关切。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s-voa",
+          "canonicalUrl": "https://www.voachinese.com/a/trump-to-sign-chip-export-controls-bill-putting-u-s--china-trade-truce-in-new-jeopardy-20261224/8239724.html",
+          "publisher": "美国之音",
+          "title": "特朗普表示将签署芯片出口管制法案，美中贸易休战延后的“稳定性”恐添变数",
+          "publishedAt": "2026-12-25",
+          "retrievedAt": "2026-12-27T00:21:55Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（中文摘意）报道总统12月24日接受采访称将签署，报道当时法案仍等待签字。",
+          "sourceStatus": "checked"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 3,
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "japan-fy2027-draft",
+      "category": "business",
+      "title": "日本2027财年预算草案达151.66万亿日元：总额增长背后的收支账",
+      "summary": "12月25日，日本政府确定2027财年一般会计预算草案，总额151.6587万亿日元，较上年度初始预算增24%。财务省同时列出税收、债券发行和国债费，草案需经后续审议。",
+      "eventAt": "2026-12-25",
+      "publishedAt": "2026-12-27T00:23:25Z",
+      "region": "日本",
+      "significance": "财政扩张既要看支出规模，也要结合税收、借款和偿债成本观察。",
+      "sections": [
+        {
+          "heading": "发生了什么",
+          "text": "日本财务省12月25日公布的2027财年一般会计预算草案列出：总支出151.6587万亿日元，上一财年初始预算122.3092万亿日元，增长24%。预算收入包括租税及印花收入99.761万亿日元、公债收入39.512万亿日元，支出中的国债费34.6657万亿日元。时事通讯社报道日本政府已经采纳该草案，并提及将必要开支更多纳入初始预算的编制调整。"
+        },
+        {
+          "heading": "为什么重要",
+          "text": "初始预算同比增幅不能直接等同实际全年支出增幅。若部分过去放在追加预算中的项目进入初始预算，比较口径会改变。预算中的税收是预测而非已经到账的收入，国债费则是理解财政空间的另一项重要指标。"
+        },
+        {
+          "heading": "如何读预算",
+          "text": "把预算理解为政府未来一段时期的收支计划：总额告诉我们支出规模，税收预测说明筹资假设，新发公债说明融资需求，国债费说明既有债务负担。观察后续国会审议、预算执行与税收实际表现。这里的数字均为草案口径，不是已经发生的收支。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-b-total",
+          "text": "12月25日财务省表列总额151.6587万亿日元、前一年初始122.3092万亿日元、增24%。",
+          "sourceIds": [
+            "s-mof",
+            "s-jiji"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-b-finance",
+          "text": "草案租税印花收入99.761万亿、公债收入39.512万亿、国债费34.6657万亿日元。",
+          "sourceIds": [
+            "s-mof"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c-b-boundary",
+          "text": "初始预算与实际全年支出不同，税收为预测，草案并非已经执行。",
+          "sourceIds": [
+            "s-mof",
+            "s-jiji"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s-mof",
+          "canonicalUrl": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2027/seifuan2027/03.pdf",
+          "publisher": "日本财务省",
+          "title": "令和9年度一般会计岁入岁出概算",
+          "publishedAt": "2026-12-25",
+          "retrievedAt": "2026-12-27T00:21:49Z",
+          "type": "primary",
+          "evidenceExcerpt": "（中文摘意）原表单位亿日元：前年度1223092、草案1516587，24%；租税印花997610、公债395120、国债费346657。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s-jiji",
+          "canonicalUrl": "https://www.nippon.com/en/articles/-/59546",
+          "publisher": "Jiji Press / Nippon.com",
+          "title": "Japan Adopts Record 151-T.-Yen Draft Budget for FY 2027",
+          "publishedAt": "2026-12-25",
+          "retrievedAt": "2026-12-27T00:21:49Z",
+          "type": "secondary",
+          "evidenceExcerpt": "（中文摘意）时事通讯社确认政府12月25日采纳草案与初始预算对照，说明预算编制调整方向。",
+          "sourceStatus": "checked"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 3,
+      "verificationStatus": "verified"
+    }
+  ],
+  "coverage": {
+    "world": 1,
+    "tech": 1,
+    "business": 1,
+    "design": 0,
+    "science": 0,
+    "games": 0
+  },
+  "readingMinutes": 9
+}
