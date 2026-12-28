@@ -350,7 +350,8 @@ button {
 /* ── Main View Container ── */
 .main-view {
   flex: 1;
-  padding: 4px 16px calc(var(--tabbar-space) + env(safe-area-inset-bottom));
+  padding: 6px 16px calc(var(--tabbar-space) + env(safe-area-inset-bottom, 0px) + 24px);
+  scroll-padding-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 12px);
   outline: none;
 }
 
@@ -1666,15 +1667,11 @@ button {
 /* ── v0.6 World Bookshelf & Archive Category Filter ── */
 .archive-filter-bar {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
   padding: 2px 2px 12px;
   margin: 0 0 6px;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
 }
-.archive-filter-bar::-webkit-scrollbar { display: none; }
 
 .filter-pill {
   flex: none;
@@ -2013,4 +2010,386 @@ button {
 
 .pref-reset-btn {
   font-size: 14px;
+}
+
+/* ── P11-03 Daily Bookshelf: verified local cover, bilingual title, history & Today entry ── */
+.book-cover-frame {
+  flex: none;
+  width: 58px;
+  height: 80px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--bg-subtle);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.book-cover-frame.is-detail {
+  width: 84px;
+  height: 116px;
+}
+
+.book-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.book-orig-title {
+  display: block;
+  margin-top: 2px;
+  font-size: calc(13px * var(--fs-scale));
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--label-2);
+  overflow-wrap: anywhere;
+}
+
+.book-orig-title.is-detail {
+  margin: 0 0 6px;
+  font-size: calc(14.5px * var(--fs-scale));
+}
+
+.book-zh-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--notice-bg);
+  color: var(--notice-ink);
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.book-day-meta-row {
+  padding: 9px 16px 11px;
+}
+
+.book-day-meta-row .row-meta {
+  margin-top: 0;
+}
+
+.book-cover-note {
+  margin-top: 6px;
+  color: var(--label-3);
+}
+
+.books-history-toggle-wrap {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+.books-history-toggle {
+  width: 100%;
+  max-width: 320px;
+}
+
+.today-books-entry-btn {
+  width: 100%;
+  min-height: 56px;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  background: transparent;
+  transition: background-color var(--dur-fast) var(--ease-ios);
+}
+
+.today-books-entry-btn:active {
+  background: var(--bg-pressed);
+}
+
+.today-books-kicker {
+  display: block;
+  margin-bottom: 2px;
+  font-size: calc(11.5px * var(--fs-scale));
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--tint);
+}
+
+:root[data-density="compact"] .today-books-entry-btn {
+  min-height: var(--tap-min);
+  padding: 10px 14px;
+}
+
+/* ── P12-03 v0.7.0 REV1/REV2: Magazine Masthead, Editorial Cover, Modes, Cognition & Motion ── */
+.magazine-masthead {
+  padding: 10px 2px 14px;
+  border-bottom: 1.5px solid var(--label-1);
+  margin-bottom: 14px;
+}
+
+.masthead-brand-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.masthead-wordmark {
+  font-family: Georgia, "Times New Roman", "Songti SC", "STSong", serif;
+  font-size: calc(32px * var(--fs-scale));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--label-1);
+}
+
+.masthead-tagline {
+  font-size: calc(12.5px * var(--fs-scale));
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--label-2);
+}
+
+.masthead-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.masthead-date {
+  display: block;
+  font-size: calc(12.5px * var(--fs-scale));
+  font-weight: 500;
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.issue-cover.is-typo-editorial {
+  border-left: 3px solid var(--tint);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  background: var(--bg-surface);
+}
+
+.issue-cover.is-typo-editorial .issue-cover-lead {
+  font-family: Georgia, "Songti SC", "STSong", var(--font-system);
+  font-size: calc(19px * var(--fs-scale));
+  line-height: 1.48;
+  letter-spacing: -0.01em;
+}
+
+.edition-status-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.edition-status-item {
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.edition-status-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--label-3);
+}
+
+.edition-status-val {
+  font-size: calc(12px * var(--fs-scale));
+  font-weight: 600;
+  color: var(--label-1);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.edition-status-item.is-today .edition-status-val {
+  color: var(--ok-ink);
+}
+
+.edition-status-item.is-failed .edition-status-val {
+  color: var(--danger-ink);
+}
+
+.edition-status-item.is-history .edition-status-val,
+.edition-status-item.is-empty .edition-status-val {
+  color: var(--label-2);
+}
+
+.reading-mode-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  margin: 0 0 16px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+}
+
+.reading-mode-btn {
+  min-height: var(--tap-min);
+  border-radius: 9px;
+  font-size: calc(14px * var(--fs-scale));
+  font-weight: 600;
+  color: var(--label-2);
+  background: transparent;
+  transition: background-color 180ms var(--ease-ios),
+              color 180ms var(--ease-ios),
+              transform 150ms var(--ease-ios);
+}
+
+.reading-mode-btn.is-active {
+  background: var(--bg-surface);
+  color: var(--label-1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.reading-mode-btn:active {
+  transform: scale(0.985);
+}
+
+.cognition-card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  border-left: 3px solid var(--tint);
+  overflow: hidden;
+}
+
+.cognition-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 16px;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: background-color 160ms var(--ease-ios);
+}
+
+.cognition-summary::-webkit-details-marker {
+  display: none;
+}
+
+.cognition-summary:active {
+  background: var(--bg-pressed);
+}
+
+.cognition-question {
+  font-size: calc(17px * var(--fs-scale));
+  font-weight: 700;
+  line-height: 1.42;
+  color: var(--label-1);
+  overflow-wrap: anywhere;
+}
+
+.cognition-hint {
+  font-size: calc(12.5px * var(--fs-scale));
+  font-weight: 600;
+  color: var(--tint);
+}
+
+.cognition-card[open] .cognition-hint {
+  display: none;
+}
+
+.cognition-answer {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  animation: ios-view-in 190ms var(--ease-ios) both;
+}
+
+.cognition-answer-text {
+  margin: 0;
+  font-size: calc(15px * var(--fs-scale));
+  line-height: 1.62;
+  color: var(--label-1);
+}
+
+.cognition-sources,
+.obs-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.cognition-origin-btn {
+  font-size: 14px;
+}
+
+.sources-disclosure {
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.sources-disclosure-summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: calc(14px * var(--fs-scale));
+  font-weight: 600;
+  color: var(--tint);
+  transition: background-color 160ms var(--ease-ios);
+}
+
+.sources-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.sources-disclosure-summary:active {
+  background: var(--bg-pressed);
+}
+
+.sources-disclosure[open] .sources-disclosure-summary {
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.back-to-top-wrap {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.back-to-top-btn {
+  min-width: 132px;
+  font-size: 14px;
+}
+
+.saved-quick-nav {
+  margin: 0 0 12px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.saved-settings-jump {
+  font-size: 14px;
+}
+
+#settings-section {
+  scroll-margin-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-mode-btn,
+  .cognition-summary,
+  .cognition-answer,
+  .sources-disclosure-summary {
+    animation: none !important;
+    transition: none !important;
+  }
 }

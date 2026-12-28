@@ -1,291 +1,458 @@
 {
   "schemaVersion": 1,
-  "id": "2026-12-27",
-  "revision": 1,
-  "date": "2026-12-27",
-  "publishedAt": "2026-12-27T00:26:34Z",
+  "id": "2026-12-28",
+  "date": "2026-12-28",
+  "revision": 2,
+  "publishedAt": "2026-12-28T02:01:43Z",
   "status": "published",
   "articles": [
     {
-      "id": "kyiv-civilian-energy",
+      "id": "china-us-trade-probes-holdback",
       "category": "world",
-      "title": "圣诞停火结束后基辅供暖受损：外交承诺如何经受民生考验？",
-      "summary": "12月26日，多家媒体报道俄乌节日停火结束后基辅民用能源服务再次受损。乌方称大量公寓楼失去供暖。双方对停火履行存在争议，后续外交安排仍待验证。",
-      "eventAt": "2026-12-26",
-      "publishedAt": "2026-12-27T00:26:34Z",
-      "region": "乌克兰基辅",
-      "significance": "冬季供暖、水电等公共服务能否持续，提供观察冲突降温和居民生活恢复的具体尺度。",
+      "title": "中国完成两项对美贸易壁垒调查但暂缓公布结论，美芯片法案预计元旦在未获签署下成为法律",
+      "summary": "中国商务部 12 月 27 日宣布依法完成两项对美贸易壁垒调查并得出最终结论，但暂未公开结果；同日特朗普表态不签署亦不否决美国对华 AI 芯片出口管制法案，该法案预计于 2027 年 1 月 1 日成为法律（非所有具体管制条款同日实施）。编辑分析认为，中方暂缓公布结论的一种可能作用是保留后续政策回旋空间。",
+      "eventAt": "2026-12-27",
+      "publishedAt": "2026-12-27",
+      "region": "中国 / 美国",
+      "significance": "在中美刚延长贸易休战与美国新芯片管制法案预计元旦成为法律之际，中方按期结案但暂不公开结论，一种可能的编辑解读是借程序节奏保留后续应对弹性。",
       "sections": [
         {
           "heading": "发生了什么",
-          "text": "12月26日，《卫报》报道俄乌节日停火结束后冲突再度升级。乌克兰总统泽连斯基称，两次袭击造成基辅至少3000栋公寓楼失去供暖，并波及电力和供水设施。美联社也报道乌方通报民用供水服务中断、冲突恢复，具体损失及责任仍应依靠持续独立核验。"
+          "text": "据中国商务部 12 月 27 日官方公告及路透社经《海峡时报》同日报道，中国商务部宣布已依法完成两项针对美国相关做法的贸易壁垒调查并得出最终结论，但暂未公布具体裁定，仅称将适时发布。两项调查于 2026 年 3 月 27 日立案（回应美方同月发起的两项 301 调查，分别涉及包括中国在内的 16 个贸易伙伴工业产能过剩及强迫劳动议题），并于 9 月 27 日延期三个月至 12 月 27 日。同日，据美联社同源报道，美国总统特朗普公开表示不会签署国会一致通过的《2026 年出口管制现代化法案》，但也未行使否决权，预计该法案将于 2027 年 1 月 1 日在无总统签署情况下成为法律（具体出口管制条款的落地与执行节奏仍需按法定程序推进，并非所有细则同日全面实施）。"
         },
         {
           "heading": "为什么重要",
-          "text": "在严寒季节，能源中断并非只有经济损失；供暖、供水、电力相互依赖，住宅楼的公共设备停运可能使日常生活更加困难。停火安排可以给平民和基础设施修复留下空间，但短时停火并不意味着长期和平协议已经形成。"
+          "text": "上述动态发生在中美刚将贸易休战延长六个月至 2027 年 7 月 10 日之后数日。在休战窗口与美国新芯片法案预计元旦成为法律叠加的节点上，中方按法定截止日完成调查程序而未立即公布实体清单或关税动作。需要明确的是，官方并未说明暂缓公布的具体动机；一种可能的编辑解释是，此举既完成法定程序，又避免在休战刚延期时立刻触发对抗升级，同时为观察美方芯片法案成为法律后的后续执行力度留出政策空间。"
         },
         {
-          "heading": "如何判断",
-          "text": "将外交声明与真实民生指标区分开来：后续关注供暖恢复、受影响住户援助、各方是否继续谈判以及是否有可信的独立核查。当前双方有关停火履行的说法不能当作已经独立认定的结果。"
+          "heading": "如何理解与下一步核查",
+          "text": "跟踪双边经贸摩擦时，宜将“法定程序节点（立案、延期、结案）”与“具体实施动作（征税、列清单、出口限制）”分开核查，同时区分“法案成为法律”与“各项具体管制条款实际生效执行”。下一步应核查中国商务部是否公开裁定内容，以及美国芯片出口管制法案于 2027 年 1 月 1 日成为法律后各具体管制条款的生效时间表与执法细则。"
         }
       ],
       "claims": [
         {
-          "id": "c-w-energy",
-          "text": "乌总统称近期袭击造成基辅至少3000栋公寓楼无供暖，另有水电设施受损。",
+          "id": "c1",
+          "text": "据中国商务部 2026 年 12 月 27 日官方公告及路透社报道，商务部已依法完成两项针对美国贸易壁垒的调查并得出最终结论，但暂未公布具体结果，称将适时发布；两项调查于 2026 年 3 月 27 日立案、9 月 27 日延期三个月至 12 月 27 日。",
           "sourceIds": [
-            "s-guardian"
+            "s3",
+            "s1"
           ],
           "kind": "fact",
           "verification": "verified"
         },
         {
-          "id": "c-w-diplomacy",
-          "text": "节日停火结束后冲突恢复，双方对履行情况有争议，未来外交进展仍待核实。",
+          "id": "c2",
+          "text": "中美此前将贸易休战延长六个月至 2027 年 7 月 10 日；另据美联社 12 月 27 日同源报道，特朗普宣布拒绝签署国会一致通过的《2026 年出口管制现代化法案》，但亦未否决，该法案预计将于 2027 年 1 月 1 日在无总统签署情况下成为法律，但并非所有具体管制条款同日实施。",
           "sourceIds": [
-            "s-guardian",
-            "s-ap"
+            "s1",
+            "s2",
+            "s4"
           ],
-          "kind": "uncertain",
+          "kind": "fact",
           "verification": "verified"
         },
         {
-          "id": "c-w-impact",
-          "text": "公共能源服务恢复和外交承诺的后续执行是理解居民处境的观察尺度。",
+          "id": "c3",
+          "text": "编辑分析认为，在贸易休战刚延期与美方芯片法案预计元旦成为法律之际，中方按期结案但暂缓公布结论的一种可能作用是保留后续政策应对弹性，但该判断仅为编辑解释，不构成对政府动机的定论。",
           "sourceIds": [
-            "s-guardian"
+            "s3",
+            "s1",
+            "s2"
           ],
           "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c4",
+          "text": "中国商务部后续是否及何时公布两项调查的具体裁定结论，以及美国《2026 年出口管制现代化法案》预计于 2027 年 1 月 1 日成为法律后各项具体管制条款的实际实施时间表与中方回应，尚待进一步核查。",
+          "sourceIds": [
+            "s3",
+            "s1",
+            "s2",
+            "s4"
+          ],
+          "kind": "uncertain",
           "verification": "verified"
         }
       ],
       "sources": [
         {
-          "id": "s-guardian",
-          "canonicalUrl": "https://www.theguardian.com/world/2026/dec/26/kyiv-hit-missiles-after-christmas-ceasefire-ends-russia",
-          "publisher": "The Guardian",
-          "title": "Kyiv report on the Christmas truce and energy disruption",
-          "publishedAt": "2026-12-26",
-          "retrievedAt": "2026-12-27T00:21:55Z",
+          "id": "s1",
+          "canonicalUrl": "https://www.straitstimes.com/world/united-states/china-completes-us-trade-barrier-probes-holds-back-findings",
+          "publisher": "The Straits Times (Reuters)",
+          "title": "China completes US trade barrier probes, holds back findings",
+          "publishedAt": "2026-12-27",
+          "retrievedAt": "2026-12-28T01:22:06Z",
           "type": "secondary",
-          "evidenceExcerpt": "（中文摘意）报道援引乌总统称两次袭击使至少3000栋公寓楼断暖，并影响供电和供水；双方对停火违反情况说法不同。",
+          "evidenceExcerpt": "意译摘要：路透社 12 月 27 日电称，中国商务部宣布依法完成 3 月 27 日立案、9 月 27 日延期的两项对美贸易壁垒调查并得出最终结论，将适时公布；报道同时提及中美贸易休战已延至 7 月 10 日，双方仍面临美国先进 AI 芯片立法引发的摩擦风险。",
           "sourceStatus": "checked"
         },
         {
-          "id": "s-ap",
-          "canonicalUrl": "https://apnews.com/article/russia-ukraine-war-christmas-ceasefire-truce-missiles-08ca5e9d0296462084e720b09efafcf0",
-          "publisher": "Associated Press",
-          "title": "Kyiv report after Christmas truce",
-          "publishedAt": "2026-12-26",
-          "retrievedAt": "2026-12-27T00:26:13Z",
+          "id": "s2",
+          "canonicalUrl": "https://www.boston25news.com/news/politics/trump-says-he-wont/RIV6NGLWIA2MPKM4A5IIX7PPPI/",
+          "publisher": "Associated Press (Boston 25 News)",
+          "title": "Trump says he won't sign AI chips export control bill but it will become law without him",
+          "publishedAt": "2026-12-27",
+          "retrievedAt": "2026-12-28T01:22:06Z",
           "type": "secondary",
-          "evidenceExcerpt": "（协调员独立实际打开全文并完成核验时记录UTC，原文L1814–1826；中文摘意）美联社报道乌方通报基辅民用供水受到影响，双方互相指责违反停火协议，后续节日停火仍属计划。",
+          "evidenceExcerpt": "意译摘要：美联社 12 月 27 日同源报道称，特朗普表态拒绝签署国会一致通过的《2026 年出口管制现代化法案》，但也未否决，该法案预计于 2027 年 1 月 1 日在无总统签署情况下成为法律（具体管制条款执行另按法定程序推进）。",
           "sourceStatus": "checked"
-        }
-      ],
-      "media": {
-        "kind": "none"
-      },
-      "readingMinutes": 3,
-      "verificationStatus": "verified"
-    },
-    {
-      "id": "chip-export-policy",
-      "category": "tech",
-      "title": "美国拟签芯片出口管制法案：中国商务部回应，生效状态仍待确认",
-      "summary": "12月25日，中国商务部回应美国总统拟签署出口管制现代化法案，表示反对并警告将采取反制。当前证据仅支持签署意向与官方立场，不等同法律已生效或反制措施已实施。",
-      "eventAt": "2026-12-25",
-      "publishedAt": "2026-12-27T00:23:25Z",
-      "region": "中国、美国",
-      "significance": "技术政策与传统贸易谈判可能沿不同轨道演变，应区分立法程序、实施细则和实际供应链影响。",
-      "sections": [
-        {
-          "heading": "发生了什么",
-          "text": "中国商务部12月25日19:51发布答记者问，回应美国总统12月24日接受采访时表示仍拟签署国会通过的《2026年出口管制现代化法案》。商务部重申反对该立法并表明若实施将采取反制措施。12月22日的中方官方回应已谈及芯片、通用算力及人工智能相关管制问题。美国之音12月25日报道也确认总统表达签署意愿。"
         },
         {
-          "heading": "为什么重要",
-          "text": "半导体行业的供应链跨越芯片研发、晶圆制造、设备和软件等不同环节。贸易关系的改善并不自动意味着技术许可或跨境供应规则改变；市场主体需要分别判断法律条文、适用产品和执行机制。"
-        },
-        {
-          "heading": "下一步观察",
-          "text": "此次应区分国会审议、总统签署与后续实施规则。现有已核来源并不能证明法案已正式签署，也不能证明中方已采取某项具体反制。后续以两国官方文件和实施公告为准，不把政治表态外推成即时结果。"
-        }
-      ],
-      "claims": [
-        {
-          "id": "c-t-position",
-          "text": "中国商务部12月25日就美国总统拟签署相关国会法案作正式回应。",
-          "sourceIds": [
-            "s-mofcom25",
-            "s-voa"
-          ],
-          "kind": "fact",
-          "verification": "verified"
-        },
-        {
-          "id": "c-t-scope",
-          "text": "12月22日商务部回应提及芯片、算力、AI等相关管制立法。",
-          "sourceIds": [
-            "s-mofcom22"
-          ],
-          "kind": "fact",
-          "verification": "verified"
-        },
-        {
-          "id": "c-t-uncertain",
-          "text": "已核材料不能证明法案签署生效或具体反制已实施。",
-          "sourceIds": [
-            "s-mofcom25",
-            "s-voa"
-          ],
-          "kind": "uncertain",
-          "verification": "verified"
-        },
-        {
-          "id": "c-t-framework",
-          "text": "贸易谈判与技术管制可区别观察，实际影响需等待条文与执行细则。",
-          "sourceIds": [
-            "s-mofcom22",
-            "s-mofcom25"
-          ],
-          "kind": "analysis",
-          "verification": "verified"
-        }
-      ],
-      "sources": [
-        {
-          "id": "s-mofcom25",
-          "canonicalUrl": "https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_4f1aca32e418439db04c76bdc83e97a6.html",
-          "publisher": "中国商务部",
-          "title": "商务部新闻发言人就美拟签署《2026年出口管制现代化法案》答记者问",
-          "publishedAt": "2026-12-25",
-          "retrievedAt": "2026-12-27T00:21:49Z",
+          "id": "s3",
+          "canonicalUrl": "https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_71915829fd744129b16e8ee9f9dd8a51.html",
+          "publisher": "中华人民共和国商务部",
+          "title": "商务部新闻发言人就对美两项贸易壁垒调查进展答记者问（2026-12-27 16:59 官方公告）",
+          "publishedAt": "2026-12-27",
+          "retrievedAt": "2026-12-28T01:22:06Z",
           "type": "primary",
-          "evidenceExcerpt": "（中文摘意）官方页面显示12月25日19:51，回应特朗普拟签署法案，表达反对与未来反制立场。",
+          "evidenceExcerpt": "据中国商务部 2026 年 12 月 27 日官方公告及路透社报道，商务部已依法完成两项针对美国贸易壁垒的调查并得出最终结论，但暂未公布具体结果，称将适时发布；两项调查于 2026 年 3 月 27 日立案、9 月 27 日延期三个月至 12 月 27 日。",
           "sourceStatus": "checked"
         },
         {
-          "id": "s-mofcom22",
-          "canonicalUrl": "https://www.mofcom.gov.cn/xwfb/xwfyrth/art/2026/art_a9a02d7d0315477ea8d2fe44b020cdc5.html?type=content",
-          "publisher": "中国商务部",
-          "title": "商务部新闻发言人就美国会审议通过《2026年出口管制现代化法案》答记者问",
+          "id": "s4",
+          "canonicalUrl": "https://www.govinfo.gov/app/details/BILLS-119s6088enr",
+          "publisher": "美国国会",
+          "title": "美国国会 S.6088 最终法案档案",
           "publishedAt": "2026-12-22",
-          "retrievedAt": "2026-12-27T00:21:49Z",
+          "retrievedAt": "2026-12-28T01:22:06Z",
           "type": "primary",
-          "evidenceExcerpt": "（中文摘意）12月22日回应列举相关立法并表达对芯片、算力及AI产供链影响的关切。",
-          "sourceStatus": "checked"
-        },
-        {
-          "id": "s-voa",
-          "canonicalUrl": "https://www.voachinese.com/a/trump-to-sign-chip-export-controls-bill-putting-u-s--china-trade-truce-in-new-jeopardy-20261224/8239724.html",
-          "publisher": "美国之音",
-          "title": "特朗普表示将签署芯片出口管制法案，美中贸易休战延后的“稳定性”恐添变数",
-          "publishedAt": "2026-12-25",
-          "retrievedAt": "2026-12-27T00:21:55Z",
-          "type": "secondary",
-          "evidenceExcerpt": "（中文摘意）报道总统12月24日接受采访称将签署，报道当时法案仍等待签字。",
+          "evidenceExcerpt": "部分规定自成法之日起适用，另有规定要求在成法后60天内制定最终监管规则。",
           "sourceStatus": "checked"
         }
       ],
       "media": {
         "kind": "none"
       },
-      "readingMinutes": 3,
+      "readingMinutes": 2,
       "verificationStatus": "verified"
     },
     {
-      "id": "japan-fy2027-draft",
-      "category": "business",
-      "title": "日本2027财年预算草案达151.66万亿日元：总额增长背后的收支账",
-      "summary": "12月25日，日本政府确定2027财年一般会计预算草案，总额151.6587万亿日元，较上年度初始预算增24%。财务省同时列出税收、债券发行和国债费，草案需经后续审议。",
+      "id": "apac-holiday-cyber-alert",
+      "category": "tech",
+      "title": "亚太年末网安事件集中披露：日新官方通报系统入侵，中韩机构亦报异常",
+      "summary": "12 月下旬亚太多个公共与金融系统集中披露网络安全事件：日本数字厅 12 月 25 日通报 Mynaportal 漏洞或涉约 30 万人（含个人编号约 0.9 万、银行账号约 1.1 万），新加坡 NHG Health 通报 8 至 9 月发生的 CRM 未授权访问；另据媒体转述《财新》，中国逾 50 家第三方支付机构亦疑遭攻击。",
       "eventAt": "2026-12-25",
-      "publishedAt": "2026-12-27T00:23:25Z",
-      "region": "日本",
-      "significance": "财政扩张既要看支出规模，也要结合税收、借款和偿债成本观察。",
+      "publishedAt": "2026-12-27",
+      "region": "亚太（日本、新加坡、中国、韩国）",
+      "significance": "跨国集中披露显示，政务门户、云端客户管理系统与外围企业接口已成为高价值暴露面，但各案成因与 AI 工具角色仍待官方调查厘清。",
       "sections": [
         {
           "heading": "发生了什么",
-          "text": "日本财务省12月25日公布的2027财年一般会计预算草案列出：总支出151.6587万亿日元，上一财年初始预算122.3092万亿日元，增长24%。预算收入包括租税及印花收入99.761万亿日元、公债收入39.512万亿日元，支出中的国债费34.6657万亿日元。时事通讯社报道日本政府已经采纳该草案，并提及将必要开支更多纳入初始预算的编制调整。"
+          "text": "本篇汇总 12 月下旬亚太地区密集披露的多起独立网络安全事件，各案实际入侵与发现时间并不相同。一手官方通报方面：日本数字厅于 12 月 25 日发布公告称，12 月 19 日在 Mynaportal 电子申请系统及法人设立一站式服务中检测到异常并查明存在外部未授权访问，同日已暂停相关服务，潜在受影响总人数约 30 万人（姓名与住址等约 30 万人，其中仅部分申请人涉及个人编号约 0.9 万人、申请表所填银行账号约 1.1 万人，不含存款余额）。新加坡医疗集团 NHG Health 与 Synapxe 于 12 月 24 日发布官方公告称，12 月 22 日排查发现其外部云端客户关系管理（CRM）系统曾于 2026 年 8 月至 9 月发生三次未授权访问，涉及约 110 万人的姓名、联系方式、身份证号及慢性病行政代码；官方说明受影响的外部云端 CRM 与核心医疗系统及患者病历物理隔离，且患者病历、信用卡及银行信息均存放于独立系统，未受此次访问影响。"
         },
         {
-          "heading": "为什么重要",
-          "text": "初始预算同比增幅不能直接等同实际全年支出增幅。若部分过去放在追加预算中的项目进入初始预算，比较口径会改变。预算中的税收是预测而非已经到账的收入，国债费则是理解财政空间的另一项重要指标。"
+          "heading": "媒体转述的其他区域动态",
+          "text": "在二手媒体报道方面，TechCrunch（12 月 27 日）与彭博社经《台北时报》刊发（12 月 28 日）均转述《财新》报道称，圣诞周期间中国逾 50 家第三方支付机构结算账户疑遭 AI 辅助网络攻击，至少一家机构损失数百万元人民币（数十万美元），波及外围企业管理与直连通道；需明确的是，两家外媒均系转引《财新》，并非两份独立原始信源。上述外媒另报道日本邮储银行下线国际汇款网站（彭博社称最多或涉 4.5 万名客户，该行称暂未发现未授权资金转移），以及韩国关税厅 12 月 25 日通报疑似 AI 关联攻击或涉约 86 万人信息。"
         },
         {
-          "heading": "如何读预算",
-          "text": "把预算理解为政府未来一段时期的收支计划：总额告诉我们支出规模，税收预测说明筹资假设，新发公债说明融资需求，国债费说明既有债务负担。观察后续国会审议、预算执行与税收实际表现。这里的数字均为草案口径，不是已经发生的收支。"
+          "heading": "如何理解与下一步核查",
+          "text": "从已公开的一手通报看，暴露点多集中在面向公众的电子申请门户、第三方调研/CRM 系统及外围业务接口，而非核心医疗或银行账务主机；对普通用户而言，身份标识与联系方式外泄后最直接的现实风险是定向钓鱼（日本数字厅与 NHG Health 均已发布防钓鱼警示）。重要不确定性在于：中国案例中相关企业软件是否存在漏洞及使用了何种 AI 工具，以及新加坡、韩国事件的具体入侵原因与归因，目前均无最终官方技术定论，需等待后续监管与警方调查结果。"
         }
       ],
       "claims": [
         {
-          "id": "c-b-total",
-          "text": "12月25日财务省表列总额151.6587万亿日元、前一年初始122.3092万亿日元、增24%。",
+          "id": "c1",
+          "text": "日本数字厅 12 月 25 日官方公告称，12 月 19 日发现 Mynaportal 相关申请系统遭外部未授权访问并已停服排查，潜在受影响总计约 30 万人，其中涉及个人编号（My Number）约 0.9 万人、申请表所填银行账号约 1.1 万人，不含存款余额。",
           "sourceIds": [
-            "s-mof",
-            "s-jiji"
+            "s1"
           ],
           "kind": "fact",
           "verification": "verified"
         },
         {
-          "id": "c-b-finance",
-          "text": "草案租税印花收入99.761万亿、公债收入39.512万亿、国债费34.6657万亿日元。",
+          "id": "c2",
+          "text": "新加坡 NHG Health 12 月 24 日官方公告称，12 月 22 日排查发现其外部云端 CRM 系统曾于 2026 年 8 月至 9 月发生三次未授权访问，涉及约 110 万人行政与身份信息；受影响 CRM 与核心医疗系统及病历物理隔离，病历、信用卡及银行信息均存放于独立系统，未受影响。",
           "sourceIds": [
-            "s-mof"
+            "s2"
           ],
           "kind": "fact",
           "verification": "verified"
         },
         {
-          "id": "c-b-boundary",
-          "text": "初始预算与实际全年支出不同，税收为预测，草案并非已经执行。",
+          "id": "c3",
+          "text": "TechCrunch 与彭博社（经《台北时报》）均转引《财新》报道称，圣诞周期间中国逾 50 家第三方支付机构结算账户疑遭攻击、至少一家损失数百万元人民币；两家外媒另报道韩国关税厅 12 月 25 日通报或涉约 86 万人泄露及日本邮储银行下线国际汇款网站。",
           "sourceIds": [
-            "s-mof",
-            "s-jiji"
+            "s3",
+            "s4"
           ],
-          "kind": "analysis",
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c4",
+          "text": "多起事件中 AI 工具是否实际参与、具体涉案软件是否存在未修补漏洞，以及日本数字厅停服系统于 2027 年 1 月恢复与各案最终归因结论，目前仍不确定，有待各地官方后续调查通报。",
+          "sourceIds": [
+            "s1",
+            "s2",
+            "s3",
+            "s4"
+          ],
+          "kind": "uncertain",
           "verification": "verified"
         }
       ],
       "sources": [
         {
-          "id": "s-mof",
-          "canonicalUrl": "https://www.mof.go.jp/policy/budget/budger_workflow/budget/fy2027/seifuan2027/03.pdf",
-          "publisher": "日本财务省",
-          "title": "令和9年度一般会计岁入岁出概算",
+          "id": "s1",
+          "canonicalUrl": "https://www.digital.go.jp/press/20261225_01",
+          "publisher": "Digital Agency, Government of Japan",
+          "title": "マイナポータルを利用した電子申請システム及び法人設立等ワンストップサービスへの不正アクセスによる個人情報の漏えいの可能性について",
           "publishedAt": "2026-12-25",
-          "retrievedAt": "2026-12-27T00:21:49Z",
+          "retrievedAt": "2026-12-28T01:22:06Z",
           "type": "primary",
-          "evidenceExcerpt": "（中文摘意）原表单位亿日元：前年度1223092、草案1516587，24%；租税印花997610、公债395120、国债费346657。",
+          "evidenceExcerpt": "意译摘要：日本数字厅 12 月 25 日通报，12 月 19 日因系统报错查明未授权访问并同日停服，潜在受影响总计约 30 万人（姓名住址等约 30 万人、个人编号约 0.9 万人、申请表银行账号约 1.1 万人，不含存款余额），暂未确认二次被害，目标 2027 年 1 月尽早恢复。",
           "sourceStatus": "checked"
         },
         {
-          "id": "s-jiji",
-          "canonicalUrl": "https://www.nippon.com/en/articles/-/59546",
-          "publisher": "Jiji Press / Nippon.com",
-          "title": "Japan Adopts Record 151-T.-Yen Draft Budget for FY 2027",
-          "publishedAt": "2026-12-25",
-          "retrievedAt": "2026-12-27T00:21:49Z",
+          "id": "s2",
+          "canonicalUrl": "https://www.nhghealth.com.sg/news/Cybersecurity-Incident-Involving-Customer-Relationship-Management-System",
+          "publisher": "NHG Health",
+          "title": "Cybersecurity Incident Involving Customer Relationship Management System",
+          "publishedAt": "2026-12-24",
+          "retrievedAt": "2026-12-28T01:22:06Z",
+          "type": "primary",
+          "evidenceExcerpt": "意译摘要：NHG Health 12 月 24 日官方公告称，12 月 22 日发现外部云端 CRM 系统于 2026 年 8 至 9 月遭三次未授权访问，涉约 110 万人姓名、联系方式、身份证号、年龄及慢性病行政代码；受影响 CRM 与核心医疗系统及病历物理隔离，病历、信用卡及银行信息位于独立系统均未受影响，已报 CSA、PDPC 及警方调查。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s3",
+          "canonicalUrl": "https://techcrunch.com/2026/12/27/asia-pacific-ends-2026-on-high-cyber-alert/",
+          "publisher": "TechCrunch",
+          "title": "Asia-Pacific ends 2026 on high cyber alert",
+          "publishedAt": "2026-12-27",
+          "retrievedAt": "2026-12-28T01:22:06Z",
           "type": "secondary",
-          "evidenceExcerpt": "（中文摘意）时事通讯社确认政府12月25日采纳草案与初始预算对照，说明预算编制调整方向。",
+          "evidenceExcerpt": "意译摘要：转引《财新》称中国逾 50 家第三方支付机构疑遭 AI 辅助攻击、至少一家损失数十万美元，但明确指出软件漏洞与所用 AI 工具均不确定；另综合报道日本邮储银行、韩国关税厅约 86 万人及新加坡 110 万人事件。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s4",
+          "canonicalUrl": "https://www.taipeitimes.com/News/biz/archives/2026/12/28/2003870183",
+          "publisher": "Taipei Times (Bloomberg)",
+          "title": "Hackers strike new targets in Asia on holiday weekend",
+          "publishedAt": "2026-12-28",
+          "retrievedAt": "2026-12-28T01:22:06Z",
+          "type": "secondary",
+          "evidenceExcerpt": "意译摘要：彭博社同源转引《财新》称中国逾 50 家支付机构受波及、一家损失数百万元人民币；补充日本邮储银行国际汇款系统泄露或最多涉 4.5 万名客户，及韩国关税厅 86 万人事件。",
           "sourceStatus": "checked"
         }
       ],
       "media": {
         "kind": "none"
       },
-      "readingMinutes": 3,
+      "readingMinutes": 2,
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "google-gemini-crypto-guardrails",
+      "category": "tech",
+      "title": "Google DeepMind 宣布为最新 Gemini 部署密码分析护栏，并将更新禁止使用政策",
+      "summary": "Google DeepMind 于 12 月 27 日发布官方说明，表示将进一步更新生成式 AI 禁止使用政策，并已开始在 Carbon 与 Neon 模型上部署专门的密码分析安全护栏，以防范模型被用于削弱广泛使用的加密方案。",
+      "eventAt": "2026-12-27",
+      "publishedAt": "2026-12-27",
+      "region": "美国 / 全球",
+      "significance": "反映主流 AI 实验室正将安全防护延伸至密码分析与后量子迁移衔接期，但两用场景下的误拒边界仍待外部检验。",
+      "sections": [
+        {
+          "heading": "发生了什么",
+          "text": "12 月 27 日，Google DeepMind 发布官方博客文章，宣布针对密码分析（cryptanalysis）风险强化 Gemini 安全措施。官方原文区分了两项进度：政策层面，Google 表示“将更新”其《生成式 AI 禁止使用政策》，更明确地禁止利用其模型降低广泛使用的密码学安全性；技术层面，团队“已开始”在最新 Gemini 模型（当前为 Carbon 与 Neon）上部署护栏，旨在阻止模型被用于破解广泛使用的加密方案、削弱密码学所依赖的计算困难假设，或以影响密码学安全的方式缩小计算复杂度类之间的差距。"
+        },
+        {
+          "heading": "为什么重要",
+          "text": "DeepMind 在官方说明中指出，近期密码分析进展显示，面对使用 AI 或量子计算的攻击者，部分主流加密方案并不如以往认为的那样安全，而 AI 用于密码分析正加速这一风险。此前在 12 月 2 日，美国国家安全局（NSA）、网络安全和基础设施安全局（CISA）与国家网络总监办公室（ONCD）联合发布警示，呼吁加速向后量子加密迁移，Google 也与另外七家 AI 实验室及互联网企业共同承诺支持这一过渡。官方同时强调，开发者与研究者仍可正常使用 Gemini 进行后量子代码迁移、调用加密库、开展防御性安全审查及密码学教学与数学证明辅助。"
+        },
+        {
+          "heading": "如何理解与下一步核查",
+          "text": "仅从编辑分析视角看，此次举措凸显了大模型在“两用技术”治理中的典型张力：收紧护栏旨在防范系统性基础设施风险，但 DeepMind 自身也坦承针对密码分析的 AI 护栏偶尔会导致不必要的误拒（false positives），需持续调优；TechCrunch 同日报道也提及社交媒体上有声音担忧其会否像此前同行限制研究用途那样误伤正当探索。需明确的是，目前关于护栏覆盖范围与低误拒预期均来自 Google DeepMind 单方官方说明，实际拦截效果与误拒率尚未见独立第三方实测证实。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c1",
+          "text": "Google DeepMind 于 2026 年 12 月 27 日官方宣布，将更新其《生成式 AI 禁止使用政策》以更明确禁止利用模型削弱主流密码学安全，并已开始在 Carbon 与 Neon 模型上部署专门护栏，旨在阻止模型被用于破解主流加密方案、削弱密码学困难假设或以影响密码学安全的方式缩小计算复杂度类差距。",
+          "sourceIds": [
+            "s1"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c2",
+          "text": "DeepMind 称该举措源于 12 月 2 日美国 NSA、CISA 与 ONCD 联合警示后的防御界与美方沟通，新护栏预计仅影响极少数特定请求，仍支持后量子迁移、防御性安全操作及密码学教学与数学证明，但承认可能出现偶发误拒并将持续调优。",
+          "sourceIds": [
+            "s1",
+            "s2"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c3",
+          "text": "编辑分析认为，此次更新体现了前沿大模型在密码分析这类两用领域中“防范基础设施风险”与“避免误伤防御性安全及学术研究”之间的治理张力。",
+          "sourceIds": [
+            "s1",
+            "s2"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c4",
+          "text": "Carbon 与 Neon 密码分析护栏的实际拦截有效率、真实误拒比例以及政策正式更新文本的具体生效时间与细则，目前尚未有独立第三方实测证实，仍有待后续观察。",
+          "sourceIds": [
+            "s1",
+            "s2"
+          ],
+          "kind": "uncertain",
+          "verification": "verified"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s1",
+          "canonicalUrl": "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/",
+          "publisher": "Google DeepMind",
+          "title": "Dedicated cryptanalysis safeguards for Gemini",
+          "publishedAt": "2026-12-27",
+          "retrievedAt": "2026-12-28T01:22:06Z",
+          "type": "primary",
+          "evidenceExcerpt": "意译摘要：DeepMind 12 月 27 日官方说明称，将在 12 月 2 日 NSA/CISA/ONCD 联合警示后更新生成式 AI 禁止使用政策，并已开始在 Carbon 与 Neon 上部署密码分析护栏，同时保留后量子迁移、防御性安全及教学研究支持，承认偶发误拒并持续优化。",
+          "sourceStatus": "checked"
+        },
+        {
+          "id": "s2",
+          "canonicalUrl": "https://techcrunch.com/2026/12/27/google-says-its-adding-guardrails-to-prevent-gemini-from-weakening-cryptography/",
+          "publisher": "TechCrunch",
+          "title": "Google says it's adding guardrails to prevent Gemini from weakening cryptography",
+          "publishedAt": "2026-12-27",
+          "retrievedAt": "2026-12-28T01:22:06Z",
+          "type": "secondary",
+          "evidenceExcerpt": "意译摘要：TechCrunch 12 月 27 日报道跟进 Google 密码学护栏声明，并提及社区此前对 AI 研究限制的批评及对误拒的讨论。",
+          "sourceStatus": "checked"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 2,
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "christmas-2026-box-office",
+      "category": "games",
+      "title": "2026 圣诞周末北美票房周日估收 2.743 亿美元：《复联：末日》领跑，多类型新片同步开画",
+      "summary": "据 The Playlist 12 月 27 日周日估算，2026 年圣诞三日北美总票房达 2.743 亿美元，《复仇者联盟：末日》再收 1.18 亿美元、全球 11 天达 15.5 亿美元；《Werwulf》与聚焦 OpenAI 的《Artificial》亦录得亮眼开局。",
+      "eventAt": "2026-12-27",
+      "publishedAt": "2026-12-27",
+      "region": "北美 / 全球",
+      "significance": "圣诞周末呈现头部超级英雄大片与中小体量恐怖片、当代科技题材点映片并行的票房格局，但最终数字需待周一正式结算。",
+      "sections": [
+        {
+          "heading": "发生了什么",
+          "text": "按 The Playlist 于 12 月 27 日发布的圣诞三日周末估算口径，北美院线合计产出 2.743 亿美元（略低于 2015 年近 3 亿美元的圣诞三日纪录）。该报道估算：《复仇者联盟：末日》（Avengers: Doomsday）在 4,020 家影院再收 1.18 亿美元，北美累计 6.371 亿美元，全球上映 11 天达 15.5 亿美元；索尼《勇敢者游戏：开放世界》（Jumanji: Open World）北美首周 5,600 万、海外 5,800 万，全球开画 1.14 亿美元；华纳《沙丘 3》（Dune: Part Three）周末收 3,930 万美元，北美累计 1.56 亿美元、全球累计 3.48 亿美元。"
+        },
+        {
+          "heading": "中小体量与点映表现",
+          "text": "同一统计口径下，Robert Eggers 执导的恐怖片《Werwulf》在 2,658 家影院以 2,000 万美元开画（高于映前 1,700 万美元预测）；由 Luca Guadagnino 执导、NEON 发行、以 OpenAI 与 Sam Altman 为原型的剧情片《Artificial》仅在 5 家影院小规模点映，周末估收 45.6 万美元、单馆达 9.1 万美元，位列该媒体统计的 2026 年点映单馆第三，并计划于 2027 年 1 月 7 日全美扩映。"
+        },
+        {
+          "heading": "如何理解与下一步核查",
+          "text": "从假设性编辑解释来看，这种“头部超级 IP 承接大盘、恐怖片与当代科技题材切入细分市场”的并行表现，可能与档期错位排片策略有关，但单凭周末票房估算并不能证明错位排片与票房结果之间的直接因果关系。核验边界在于：本篇数字均来自 The Playlist 12 月 27 日周日估算，与美联社等其他媒体可能采用的统计口径或周一最终结算实收存在差异；此外美联社 12 月 28 日报道页面在本端抓取时因网页导航栏过长导致正文截断，未纳入已核全文依据，已标为待补证。"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c1",
+          "text": "按 The Playlist 12 月 27 日公布的圣诞三日周末估算，北美总票房达 2.743 亿美元；《Avengers: Doomsday》周末收 1.18 亿美元（北美累计 6.371 亿美元、全球上映 11 天 15.5 亿美元），《Jumanji: Open World》全球首周 1.14 亿美元，《Dune: Part Three》周末 3,930 万美元（全球累计 3.48 亿美元）。",
+          "sourceIds": [
+            "s1"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c2",
+          "text": "同一周日估算口径下，Robert Eggers 执导的《Werwulf》开画 2,000 万美元（高于映前 1,700 万美元预测）；Luca Guadagnino 执导、NEON 发行、以 OpenAI 与 Sam Altman 为原型的《Artificial》5 馆点映估收 45.6 万美元，单馆 9.1 万美元，定于 2027 年 1 月 7 日全美扩映。",
+          "sourceIds": [
+            "s1"
+          ],
+          "kind": "fact",
+          "verification": "verified"
+        },
+        {
+          "id": "c3",
+          "text": "一种假设性的编辑解释是，恐怖片与当代科技题材作者片在圣诞档获得亮眼开画可能受益于与超级英雄大片的错位排片，但仅凭周末估算数据尚不足以证明错位排片与票房之间的因果关系。",
+          "sourceIds": [
+            "s1"
+          ],
+          "kind": "analysis",
+          "verification": "verified"
+        },
+        {
+          "id": "c4",
+          "text": "12 月 27 日周日估算票房与 12 月 28 日周一行业最终结算实收之间可能存在出入，且《Artificial》于 2027 年 1 月 7 日全美扩映后的单馆衰减与大众接受度仍待实收数据检验。",
+          "sourceIds": [
+            "s1"
+          ],
+          "kind": "uncertain",
+          "verification": "verified"
+        }
+      ],
+      "sources": [
+        {
+          "id": "s1",
+          "canonicalUrl": "https://theplaylist.net/avengers-doomsday-hits-1-5-billion-global-werwulf-the-debut-artificial-christmas-box-office-20261227/",
+          "publisher": "The Playlist",
+          "title": "'Avengers: Doomsday' Hits $1.5 Billion Global As 'Werwulf,' 'The Debut' & 'Artificial' Spark Christmas Weekend Box Office",
+          "publishedAt": "2026-12-27",
+          "retrievedAt": "2026-12-28T01:22:54Z",
+          "type": "secondary",
+          "evidenceExcerpt": "意译摘要：12 月 27 日周日估算称圣诞三日北美总票房 2.743 亿美元，《复联：末日》1.18 亿（全球 11 天 15.5 亿）、《勇敢者游戏》全球开画 1.14 亿、《沙丘 3》周末 3,930 万、《Werwulf》2,000 万、《Artificial》5 馆 45.6 万（单馆 9.1 万，1 月 7 日扩映）。",
+          "sourceStatus": "checked"
+        }
+      ],
+      "media": {
+        "kind": "none"
+      },
+      "readingMinutes": 2,
       "verificationStatus": "verified"
     }
   ],
   "coverage": {
     "world": 1,
-    "tech": 1,
-    "business": 1,
+    "tech": 2,
+    "business": 0,
     "design": 0,
     "science": 0,
-    "games": 0
+    "games": 1
   },
-  "readingMinutes": 9
+  "readingMinutes": 8,
+  "cognition": {
+    "articleId": "google-gemini-crypto-guardrails",
+    "question": "Google DeepMind 此次为最新 Gemini 部署密码分析护栏，在政策与技术进度上有何区别？",
+    "claimId": "c1"
+  },
+  "observations": [
+    {
+      "articleId": "china-us-trade-probes-holdback",
+      "factId": "c1",
+      "watchId": "c4"
+    },
+    {
+      "articleId": "apac-holiday-cyber-alert",
+      "factId": "c1",
+      "watchId": "c4"
+    },
+    {
+      "articleId": "google-gemini-crypto-guardrails",
+      "factId": "c1",
+      "watchId": "c4"
+    },
+    {
+      "articleId": "christmas-2026-box-office",
+      "factId": "c1",
+      "watchId": "c4"
+    }
+  ]
 }

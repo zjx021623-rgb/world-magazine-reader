@@ -14,6 +14,12 @@ const CURRENT_DATA_PATH = './data/current.json';
 const ARCHIVES_DATA_PATH = './data/archives.json';
 const BACKGROUND_DATA_PATH = './data/background.json';
 const BOOKS_DATA_PATH = './data/books.json';
+const BOOKS_V2_INDEX_PATH = './data/books-v2/index.json';
+const BOOKS_V2_DAY_PATH_RE = /^\.\/data\/books-v2\/(\d{4}-\d{2}-\d{2})\.json$/;
+const BOOKS_V2_COVER_PATH_RE = /^\.\/data\/books-v2\/covers\/([a-f0-9]{64})\.jpg$/;
+const BOOKS_SHA256_RE = /^[a-f0-9]{64}$/;
+const BOOKS_UTC_SEC_RE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
+const BOOKS_RECENT_DAYS = 7;
 const BOOK_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const BACKGROUND_ID_RE = /^bg-[a-z0-9][a-z0-9-]{0,60}$/;
 const BACKGROUND_LABEL = '背景阅读 · 非今日';
@@ -80,6 +86,12 @@ const state = {
   backgroundOrigin: null,
 
   booksState: 'idle', // 'idle' | 'loading' | 'ready' | 'unavailable' | 'invalid'
+  booksMode: 'idle', // 'idle' | 'v2' | 'v1' | 'unavailable' | 'invalid'
+  booksV2Days: [],
+  booksV2DayCache: new Map(), // date -> { state, day?, promise? }
+  booksV2EditionSearch: new Map(), // editionId -> { state: 'loading'|'done'|'invalid'|'unavailable', promise? }
+  booksCoverCache: new Map(), // sha256 -> { state: 'loading'|'ready'|'failed', objectUrl?, promise? }
+  booksV2ShowAllHistory: false,
   booksWeeks: [],
   booksByEdition: new Map(),
   booksPromise: null,
@@ -104,6 +116,12 @@ const state = {
   readingPositions: loadReadingPositions(),
   suppressArticleScrollCapture: false,
   hasUserScrolledArticle: false,
+  readingMode: 'ten-min', // 'ten-min' | 'explore' (ephemeral UI projection, never alters prefs/progress)
+  articleOrigin: null, // { tab, hash, scrollY, archiveFilterCategory }
+  pendingArticleScrollIntent: null, // { issueId, articleId, forceTop }
+  archiveRouteLookup: new Map(), // issueId -> { state: 'loading'|'ready'|'not-found'|'error', promise? }
+  readingCore: null, // loaded dynamically from ./reading-core.mjs
+  readingCoreState: 'idle', // 'idle' | 'loading' | 'ready' | 'failed'
   activeArticlePosKey: '',
   lastObservedArticleScrollY: null,
   articleScrollTimer: null,
@@ -580,50 +598,463 @@ function toggleWantRead(entry) {
   persistWantReadBooks();
 }
 
+function isValidCalendarDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const ms = Date.parse(`${s}T00:00:00Z`);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === s;
+}
+
+function isValidUtcSecond(s) {
+  if (typeof s !== 'string' || !BOOKS_UTC_SEC_RE.test(s)) return false;
+  const ms = Date.parse(s);
+  return Number.isFinite(ms) && new Date(ms).toISOString() === s.replace('Z', '.000Z');
+}
+
+function beijingToday() {
+  return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+}
+
+function shiftCalendarDate(isoDate, deltaDays) {
+  if (!isValidCalendarDate(isoDate)) return isoDate;
+  const ms = Date.parse(`${isoDate}T00:00:00Z`) + deltaDays * 86400000;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+async function sha256Hex(buffer) {
+  const subtle = globalThis.crypto && globalThis.crypto.subtle;
+  if (!subtle || typeof subtle.digest !== 'function') return null;
+  const digest = await subtle.digest('SHA-256', buffer);
+  const bytes = new Uint8Array(digest);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+function validateBooksV2EntryFields(b, reviewedYear, ids, isbns) {
+  if (typeof b.workId !== 'string' || !BOOK_ID_RE.test(b.workId) || b.workId.length > 80) return false;
+  if (typeof b.editionId !== 'string' || !BOOK_ID_RE.test(b.editionId) || b.editionId.length > 80) return false;
+  if (ids.has(b.workId) || ids.has(b.editionId) || b.workId === b.editionId) return false;
+  ids.add(b.workId);
+  ids.add(b.editionId);
+  for (const k of ['title', 'author', 'publisher', 'reason', 'audience', 'difficulty', 'question', 'limitations', 'advice']) {
+    if (!isValidBookText(b[k])) return false;
+  }
+  if (!Number.isInteger(b.year) || b.year <= 0 || b.year > reviewedYear) return false;
+  if (b.isbn !== null) {
+    if (!isValidBookIsbn(b.isbn) || isbns.has(b.isbn)) return false;
+    isbns.add(b.isbn);
+  }
+  if (b.translator !== null && !isValidBookText(b.translator)) return false;
+  if (!isValidBookUrl(b.editionUrl)) return false;
+  if (!Array.isArray(b.points) || b.points.length !== 3) return false;
+  if (!Array.isArray(b.methods) || (b.methods.length !== 2 && b.methods.length !== 3)) return false;
+  const seen = new Set();
+  for (const p of b.points) {
+    if (!hasExactKeys(p, ['kind', 'text', 'sourceUrl'])) return false;
+    if (!['author', 'fact', 'editorial'].includes(p.kind)) return false;
+    if (!isValidBookText(p.text) || seen.has(p.text) || !isValidBookUrl(p.sourceUrl)) return false;
+    seen.add(p.text);
+  }
+  for (const m of b.methods) {
+    if (!hasExactKeys(m, ['method', 'example'])) return false;
+    if (!isValidBookText(m.method) || seen.has(m.method) || !isValidBookText(m.example)) return false;
+    seen.add(m.method);
+  }
+  return true;
+}
+
+function isValidApprovedCover(book) {
+  if (!book || !book.cover || typeof book.cover !== 'object' || Array.isArray(book.cover)) return false;
+  const c = book.cover;
+  if (!hasExactKeys(c, ['path', 'sha256', 'isbn'])) return false;
+  if (typeof c.sha256 !== 'string' || !BOOKS_SHA256_RE.test(c.sha256)) return false;
+  if (typeof c.path !== 'string' || !BOOKS_V2_COVER_PATH_RE.test(c.path)) return false;
+  if (c.path !== `./data/books-v2/covers/${c.sha256}.jpg`) return false;
+  if (typeof book.isbn !== 'string' || !book.isbn || c.isbn !== book.isbn) return false;
+  return true;
+}
+
+function validateBooksV2Index(raw) {
+  if (!hasExactKeys(raw, ['schemaVersion', 'days'])) return null;
+  if (raw.schemaVersion !== 2 || !Array.isArray(raw.days)) return null;
+  let prevDate = '';
+  for (const item of raw.days) {
+    if (!hasExactKeys(item, ['date', 'revision', 'count', 'path', 'sha256'])) return null;
+    if (!isValidCalendarDate(item.date)) return null;
+    if (prevDate && item.date >= prevDate) return null;
+    prevDate = item.date;
+    if (!Number.isSafeInteger(item.revision) || item.revision < 1) return null;
+    if (!Number.isSafeInteger(item.count) || item.count < 0 || item.count > 3) return null;
+    if (typeof item.path !== 'string' || !BOOKS_V2_DAY_PATH_RE.test(item.path)) return null;
+    if (item.path !== `./data/books-v2/${item.date}.json`) return null;
+    if (typeof item.sha256 !== 'string' || !BOOKS_SHA256_RE.test(item.sha256)) return null;
+  }
+  return raw.days;
+}
+
+function validateBooksV2Day(raw, entry) {
+  if (!hasExactKeys(raw, ['schemaVersion', 'date', 'revision', 'reviewedAt', 'releasedAt', 'books'])) return null;
+  if (raw.schemaVersion !== 2) return null;
+  if (raw.date !== entry.date || raw.revision !== entry.revision) return null;
+  if (!isValidUtcSecond(raw.reviewedAt) || !isValidUtcSecond(raw.releasedAt)) return null;
+  if (Date.parse(raw.reviewedAt) > Date.parse(raw.releasedAt)) return null;
+  if (!Array.isArray(raw.books) || raw.books.length > 3 || raw.books.length !== entry.count) return null;
+  const reviewedYear = Number(raw.reviewedAt.slice(0, 4));
+  const ids = new Set();
+  const isbns = new Set();
+  for (const b of raw.books) {
+    if (!hasExactKeys(b, [
+      'workId', 'editionId', 'title', 'author', 'publisher', 'year', 'isbn',
+      'translator', 'editionUrl', 'reason', 'audience', 'difficulty',
+      'question', 'points', 'methods', 'limitations', 'advice',
+      'titleZh', 'titleZhStatus', 'titleZhSource', 'cover',
+    ])) return null;
+    if (!validateBooksV2EntryFields(b, reviewedYear, ids, isbns)) return null;
+    if (b.titleZhStatus === 'unverified') {
+      if (b.titleZh !== null || b.titleZhSource !== null) return null;
+    } else if (b.titleZhStatus === 'official' || b.titleZhStatus === 'reference') {
+      if (!isValidBookText(b.titleZh) || !/\p{Script=Han}/u.test(b.titleZh)) return null;
+      if (!isValidBookUrl(b.titleZhSource)) return null;
+    } else {
+      return null;
+    }
+    if (b.cover !== null && !isValidApprovedCover(b)) return null;
+  }
+  return raw;
+}
+
+function getBookDisplayTitles(book) {
+  if (book && (book.titleZhStatus === 'official' || book.titleZhStatus === 'reference') && typeof book.titleZh === 'string' && book.titleZh.trim()) {
+    return {
+      primary: book.titleZh,
+      secondary: book.title,
+      zhBadge: book.titleZhStatus === 'reference' ? '参考译名' : null,
+    };
+  }
+  return {
+    primary: book ? book.title : '',
+    secondary: null,
+    zhBadge: null,
+  };
+}
+
+function loadBooksV2DayIfNeeded(entry) {
+  if (!entry || !entry.date) return Promise.resolve(false);
+  const existing = state.booksV2DayCache.get(entry.date);
+  if (existing) {
+    if (existing.state === 'loading' && existing.promise) return existing.promise;
+    if (existing.state === 'ready' || existing.state === 'unavailable' || existing.state === 'invalid') {
+      return Promise.resolve(existing.state === 'ready');
+    }
+  }
+  const promise = fetch(entry.path, { credentials: 'same-origin', redirect: 'error' })
+    .then(async (res) => {
+      if (!res.ok) {
+        state.booksV2DayCache.set(entry.date, { state: 'unavailable' });
+        return false;
+      }
+      const rawBytes = await res.arrayBuffer();
+      if (rawBytes.byteLength > 1024 * 1024) {
+        state.booksV2DayCache.set(entry.date, { state: 'invalid' });
+        return false;
+      }
+      const digest = await sha256Hex(rawBytes);
+      if (!digest || digest !== entry.sha256) {
+        state.booksV2DayCache.set(entry.date, { state: 'invalid' });
+        return false;
+      }
+      const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes));
+      const day = validateBooksV2Day(raw, entry);
+      if (!day) {
+        state.booksV2DayCache.set(entry.date, { state: 'invalid' });
+        return false;
+      }
+      state.booksV2DayCache.set(entry.date, { state: 'ready', day });
+      for (const b of day.books) {
+        state.booksByEdition.set(b.editionId, {
+          book: b,
+          date: day.date,
+          weekStart: day.date,
+          revision: day.revision,
+          reviewedAt: day.reviewedAt,
+          releasedAt: day.releasedAt,
+        });
+      }
+      return true;
+    })
+    .catch(() => {
+      state.booksV2DayCache.set(entry.date, { state: 'unavailable' });
+      return false;
+    })
+    .finally(() => {
+      if (state.route.view === 'book' || (state.route.view === 'tab' && (state.route.tab === 'books' || state.route.tab === 'saved' || state.route.tab === 'today'))) {
+        render(false);
+      }
+    });
+  state.booksV2DayCache.set(entry.date, { state: 'loading', promise });
+  return promise;
+}
+
+function getBooksV2Split() {
+  const today = beijingToday();
+  const cutoff = shiftCalendarDate(today, -(BOOKS_RECENT_DAYS - 1));
+  const recentDays = state.booksV2Days.filter((d) => d.date >= cutoff);
+  const olderDays = state.booksV2Days.filter((d) => d.date < cutoff);
+  const todayEntry = state.booksV2Days.find((d) => d.date === today) || null;
+  return { today, cutoff, recentDays, olderDays, todayEntry };
+}
+
+function ensureBookV2EditionLoaded(editionId) {
+  if (!editionId || state.booksMode !== 'v2') return Promise.resolve(false);
+  if (state.booksByEdition.has(editionId)) return Promise.resolve(true);
+  const existing = state.booksV2EditionSearch.get(editionId);
+  if (existing) {
+    if (existing.state === 'loading' && existing.promise) return existing.promise;
+    return Promise.resolve(state.booksByEdition.has(editionId));
+  }
+  const saved = state.wantReadBooks.find((x) => x.editionId === editionId);
+  const exactDay = saved && saved.weekStart
+    ? state.booksV2Days.find((d) => d.date === saved.weekStart && d.count > 0) || null
+    : null;
+  const candidates = [];
+  if (exactDay) candidates.push(exactDay);
+  for (const d of state.booksV2Days) {
+    if (d.count > 0 && d !== exactDay) candidates.push(d);
+  }
+  if (candidates.length === 0) {
+    state.booksV2EditionSearch.set(editionId, { state: 'done' });
+    return Promise.resolve(false);
+  }
+
+  const promise = (async () => {
+    let sawInvalid = false;
+    let sawUnavailable = false;
+    for (const dayEntry of candidates) {
+      await loadBooksV2DayIfNeeded(dayEntry);
+      if (state.booksByEdition.has(editionId)) {
+        state.booksV2EditionSearch.set(editionId, { state: 'done' });
+        return true;
+      }
+      const cached = state.booksV2DayCache.get(dayEntry.date);
+      if (cached && cached.state === 'invalid') sawInvalid = true;
+      else if (cached && cached.state === 'unavailable') sawUnavailable = true;
+    }
+    state.booksV2EditionSearch.set(editionId, {
+      state: sawInvalid ? 'invalid' : sawUnavailable ? 'unavailable' : 'done',
+    });
+    return false;
+  })().finally(() => {
+    if (state.route.view === 'book' && state.route.articleId === editionId) {
+      render(false);
+    }
+  });
+
+  state.booksV2EditionSearch.set(editionId, { state: 'loading', promise });
+  return promise;
+}
+
+function isJpegBytes(buf) {
+  const bytes = new Uint8Array(buf);
+  if (bytes.length < 5) return false;
+  return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff &&
+    bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+}
+
+function revokeCoverCacheEntry(sha256) {
+  const entry = state.booksCoverCache.get(sha256);
+  if (entry && entry.objectUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    try { URL.revokeObjectURL(entry.objectUrl); } catch { /* ignore */ }
+  }
+  state.booksCoverCache.set(sha256, { state: 'failed' });
+}
+
+function verifyAndLoadCoverBytes(book) {
+  if (!isValidApprovedCover(book)) return Promise.resolve(null);
+  const { path: coverPath, sha256 } = book.cover;
+  const existing = state.booksCoverCache.get(sha256);
+  if (existing) {
+    if (existing.state === 'loading' && existing.promise) return existing.promise;
+    return Promise.resolve(existing.state === 'ready' ? existing.objectUrl : null);
+  }
+  const canVerify = typeof fetch === 'function' &&
+    globalThis.crypto && globalThis.crypto.subtle && typeof globalThis.crypto.subtle.digest === 'function' &&
+    typeof Blob === 'function' &&
+    typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function';
+  if (!canVerify) {
+    state.booksCoverCache.set(sha256, { state: 'failed' });
+    return Promise.resolve(null);
+  }
+  const promise = (async () => {
+    try {
+      const res = await fetch(coverPath, { credentials: 'same-origin', redirect: 'error' });
+      if (!res.ok) {
+        state.booksCoverCache.set(sha256, { state: 'failed' });
+        return null;
+      }
+      const rawBytes = await res.arrayBuffer();
+      if (rawBytes.byteLength === 0 || rawBytes.byteLength > 512 * 1024 || !isJpegBytes(rawBytes)) {
+        state.booksCoverCache.set(sha256, { state: 'failed' });
+        return null;
+      }
+      const digest = await sha256Hex(rawBytes);
+      if (!digest || digest !== sha256) {
+        state.booksCoverCache.set(sha256, { state: 'failed' });
+        return null;
+      }
+      const objectUrl = URL.createObjectURL(new Blob([rawBytes], { type: 'image/jpeg' }));
+      state.booksCoverCache.set(sha256, { state: 'ready', objectUrl });
+      return objectUrl;
+    } catch {
+      state.booksCoverCache.set(sha256, { state: 'failed' });
+      return null;
+    }
+  })();
+  state.booksCoverCache.set(sha256, { state: 'loading', promise });
+  return promise;
+}
+
+function loadReadingCoreIfNeeded() {
+  if (typeof state.readingCore === 'function') return Promise.resolve(state.readingCore);
+  if (typeof globalThis !== 'undefined' && typeof globalThis.__wmReadingCore === 'function') {
+    state.readingCore = globalThis.__wmReadingCore;
+    state.readingCoreState = 'ready';
+    return Promise.resolve(state.readingCore);
+  }
+  if (state.readingCoreState === 'loading' || state.readingCoreState === 'failed') {
+    return Promise.resolve(null);
+  }
+  state.readingCoreState = 'loading';
+  return import('./reading-core.mjs')
+    .then((mod) => {
+      if (mod && typeof mod.readingState === 'function') {
+        state.readingCore = mod.readingState;
+        state.readingCoreState = 'ready';
+        if (state.route.view === 'article' || (state.route.view === 'tab' && (state.route.tab === 'today' || state.route.tab === 'archives'))) {
+          render(false);
+        }
+        return state.readingCore;
+      }
+      state.readingCoreState = 'failed';
+      return null;
+    })
+    .catch(() => {
+      state.readingCoreState = 'failed';
+      return null;
+    });
+}
+
+function getReadingProjection(issue) {
+  const fn = state.readingCore || (typeof globalThis !== 'undefined' && typeof globalThis.__wmReadingCore === 'function' ? globalThis.__wmReadingCore : null);
+  if (!fn) {
+    loadReadingCoreIfNeeded();
+    return null;
+  }
+  const issueInput = state.issueError
+    ? new Error(state.issueError)
+    : (issue && issue.status === 'published' ? issue : null);
+  let bookDayInput = null;
+  if (state.booksMode === 'v2') {
+    const { todayEntry } = getBooksV2Split();
+    const targetEntry = todayEntry || state.booksV2Days[0] || null;
+    if (targetEntry) {
+      const cached = state.booksV2DayCache.get(targetEntry.date);
+      if (cached && cached.state === 'ready' && cached.day) {
+        bookDayInput = cached.day;
+      } else if (cached && (cached.state === 'invalid' || cached.state === 'unavailable')) {
+        bookDayInput = new Error('bookDay unavailable');
+      }
+    }
+  } else if (state.booksMode === 'invalid' || state.booksMode === 'unavailable') {
+    bookDayInput = new Error('books unavailable');
+  }
+  try {
+    return fn(issueInput, bookDayInput, Date.now());
+  } catch {
+    return null;
+  }
+}
+
+async function fetchBooksV1Fallback() {
+  try {
+    const res = await fetch(BOOKS_DATA_PATH, { credentials: 'same-origin', redirect: 'error' });
+    if (!res.ok) {
+      state.booksState = 'unavailable';
+      state.booksMode = 'unavailable';
+      state.booksWeeks = [];
+      state.booksByEdition = new Map();
+      return false;
+    }
+    const rawBytes = await res.arrayBuffer();
+    if (rawBytes.byteLength > 512 * 1024) {
+      state.booksState = 'invalid';
+      state.booksMode = 'invalid';
+      return false;
+    }
+    const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes));
+    const parsed = validateBooksClient(raw);
+    if (!parsed) {
+      state.booksState = 'invalid';
+      state.booksMode = 'invalid';
+      state.booksWeeks = [];
+      state.booksByEdition = new Map();
+      return false;
+    }
+    state.booksWeeks = parsed.weeks;
+    state.booksByEdition = parsed.byEdition;
+    state.booksState = 'ready';
+    state.booksMode = 'v1';
+    return true;
+  } catch {
+    state.booksState = 'unavailable';
+    state.booksMode = 'unavailable';
+    state.booksWeeks = [];
+    state.booksByEdition = new Map();
+    return false;
+  }
+}
+
 function loadBooksIfNeeded() {
   if (state.booksState === 'ready' || state.booksState === 'unavailable' || state.booksState === 'invalid') {
     return Promise.resolve(state.booksState === 'ready');
   }
   if (state.booksPromise) return state.booksPromise;
   state.booksState = 'loading';
-  state.booksPromise = fetch(BOOKS_DATA_PATH, { credentials: 'same-origin', redirect: 'error' })
-    .then(async (res) => {
-      if (!res.ok) {
-        state.booksState = 'unavailable';
-        state.booksWeeks = [];
-        state.booksByEdition = new Map();
-        return false;
+  state.booksPromise = (async () => {
+    try {
+      const res = await fetch(BOOKS_V2_INDEX_PATH, { credentials: 'same-origin', redirect: 'error' });
+      if (res.ok) {
+        const rawBytes = await res.arrayBuffer();
+        if (rawBytes.byteLength <= 8 * 1024 * 1024) {
+          const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes));
+          const days = validateBooksV2Index(raw);
+          if (days) {
+            state.booksV2Days = days;
+            state.booksV2DayCache = new Map();
+            state.booksByEdition = new Map();
+            state.booksWeeks = [];
+            state.booksState = 'ready';
+            state.booksMode = 'v2';
+            const { recentDays } = getBooksV2Split();
+            const preload = recentDays.length > 0
+              ? recentDays
+              : (state.booksV2Days.length > 0 ? [state.booksV2Days[0]] : []);
+            for (const entry of preload) loadBooksV2DayIfNeeded(entry);
+            return true;
+          }
+        }
       }
-      const rawBytes = await res.arrayBuffer();
-      if (rawBytes.byteLength > 512 * 1024) {
-        state.booksState = 'invalid';
-        return false;
-      }
-      const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes));
-      const parsed = validateBooksClient(raw);
-      if (!parsed) {
-        state.booksState = 'invalid';
-        state.booksWeeks = [];
-        state.booksByEdition = new Map();
-        return false;
-      }
-      state.booksWeeks = parsed.weeks;
-      state.booksByEdition = parsed.byEdition;
-      state.booksState = 'ready';
-      return true;
-    })
-    .catch(() => {
-      state.booksState = 'unavailable';
-      state.booksWeeks = [];
-      state.booksByEdition = new Map();
-      return false;
-    })
-    .finally(() => {
-      state.booksPromise = null;
-      if (state.route.view === 'book' || (state.route.view === 'tab' && (state.route.tab === 'books' || state.route.tab === 'saved'))) {
-        render(false);
-      }
-    });
+    } catch {
+      // Missing or corrupted v2 index falls back cleanly to legacy v1 books.json.
+    }
+    return fetchBooksV1Fallback();
+  })().finally(() => {
+    state.booksPromise = null;
+    if (state.route.view === 'book' || (state.route.view === 'tab' && (state.route.tab === 'books' || state.route.tab === 'saved' || state.route.tab === 'today'))) {
+      render(false);
+    }
+  });
   return state.booksPromise;
 }
 
@@ -841,7 +1272,7 @@ function scheduleCaptureArticleScroll() {
   }, 150);
 }
 
-function applyArticleScrollRestore(issue, issuePath, articleId) {
+function applyArticleScrollRestore(issue, issuePath, articleId, { forceTop = false } = {}) {
   clearArticleScrollTimers();
   const isCurrent = articleScope(issuePath) === 'current';
   const articleExists = Boolean(issue && Array.isArray(issue.articles) && issue.articles.some((a) => a.id === articleId));
@@ -850,7 +1281,7 @@ function applyArticleScrollRestore(issue, issuePath, articleId) {
   state.hasUserScrolledArticle = false;
   state.lastObservedArticleScrollY = null;
 
-  const saved = key ? state.readingPositions.get(key) : null;
+  const saved = !forceTop && key ? state.readingPositions.get(key) : null;
   const rawTarget = saved && Number.isFinite(saved.scrollY) ? saved.scrollY : 0;
 
   state.suppressArticleScrollCapture = true;
@@ -1085,7 +1516,7 @@ function validateIssue(data) {
   const articles = data.articles.filter(
     (a) => a && typeof a === 'object' && typeof a.id === 'string' && typeof a.title === 'string'
   );
-  return {
+  const issue = {
     schemaVersion: data.schemaVersion ?? 1,
     id: typeof data.id === 'string' ? data.id : 'unknown-issue',
     date: typeof data.date === 'string' ? data.date : '',
@@ -1096,6 +1527,40 @@ function validateIssue(data) {
     readingMinutes: typeof data.readingMinutes === 'number' ? data.readingMinutes : null,
     articles,
   };
+  // Preserve optional cognition/observations verbatim for reading-core.mjs (fail-closed).
+  if (
+    data.cognition &&
+    typeof data.cognition === 'object' &&
+    !Array.isArray(data.cognition) &&
+    typeof data.cognition.articleId === 'string' &&
+    typeof data.cognition.question === 'string' &&
+    typeof data.cognition.claimId === 'string'
+  ) {
+    issue.cognition = {
+      articleId: data.cognition.articleId,
+      question: data.cognition.question,
+      claimId: data.cognition.claimId,
+    };
+  }
+  if (Array.isArray(data.observations)) {
+    const validObs = data.observations.filter(
+      (o) =>
+        o &&
+        typeof o === 'object' &&
+        !Array.isArray(o) &&
+        typeof o.articleId === 'string' &&
+        typeof o.factId === 'string' &&
+        typeof o.watchId === 'string'
+    );
+    if (validObs.length === data.observations.length && validObs.length > 0) {
+      issue.observations = validObs.map((o) => ({
+        articleId: o.articleId,
+        factId: o.factId,
+        watchId: o.watchId,
+      }));
+    }
+  }
+  return issue;
 }
 
 function validateArchives(data) {
@@ -1544,7 +2009,40 @@ function extractDeepInsight(art) {
 
 /* ── Topbar & Tabbar Updates ── */
 
+function updateDocumentTitle() {
+  if (typeof document === 'undefined') return;
+  let title = '世界杂志';
+  if (state.route.view === 'book') {
+    const entry = state.booksByEdition.get(state.route.articleId);
+    const label = entry ? getBookDisplayTitles(entry.book).primary : '书目详情';
+    title = `${label} · 书架 · 世界杂志`;
+  } else if (state.route.view === 'background') {
+    const item = state.backgroundItems.get(state.route.articleId);
+    title = item ? `${item.article.title} · 背景阅读 · 世界杂志` : '背景阅读 · 世界杂志';
+  } else if (state.route.view === 'article') {
+    const art = state.activeIssue?.articles.find((a) => a.id === state.route.articleId);
+    title = art ? `${art.title} · 世界杂志` : '文章详情 · 世界杂志';
+  } else if (state.route.tab === 'archives') {
+    title = '世界杂志 · 往期';
+  } else if (state.route.tab === 'books') {
+    title = '世界杂志 · 书架';
+  } else if (state.route.tab === 'saved') {
+    title = '世界杂志 · 收藏与设置';
+  } else {
+    const cat = categoryForTab(state.route.tab);
+    if (cat) {
+      title = `世界杂志 · ${cat.label}`;
+    } else if (state.activeIssuePath !== CURRENT_DATA_PATH && state.activeIssue?.date) {
+      title = `世界杂志 · 往期 ${state.activeIssue.date}`;
+    } else {
+      title = '世界杂志 · 今日';
+    }
+  }
+  document.title = title;
+}
+
 function updateChrome() {
+  updateDocumentTitle();
   const isBackground = state.route.view === 'background';
   const isBook = state.route.view === 'book';
   const isDetail = state.route.view === 'article' || isBackground || isBook;
@@ -1679,21 +2177,49 @@ function navigateToTab(tab) {
   if (categoryForTab(tab)) dom.main.focus({ preventScroll: true });
 }
 
-function openArticle(issue, articleId) {
-  saveCurrentScroll();
+function openArticle(issue, articleId, { resume = true, fromArticle = false } = {}) {
+  if (!fromArticle) {
+    saveCurrentScroll();
+    state.articleOrigin = {
+      tab: state.lastTab || 'today',
+      scrollY: Math.max(0, window.scrollY || 0),
+      archiveFilterCategory: state.archiveFilterCategory || 'all',
+      pushedByApp: false,
+    };
+  } else {
+    flushPendingArticleScroll();
+    clearArticleScrollTimers();
+  }
+  state.suppressArticleScrollCapture = false;
+  state.hasUserScrolledArticle = false;
+  state.activeArticlePosKey = '';
+  state.lastObservedArticleScrollY = null;
   state.tocOpen = false;
   state.route = {
     view: 'article',
-    tab: state.lastTab,
+    tab: state.articleOrigin ? state.articleOrigin.tab : state.lastTab,
     issueId: issue.id,
     articleId,
   };
+  const forceTop = !resume;
+  state.pendingArticleScrollIntent = { issueId: issue.id, articleId, forceTop };
   const targetHash = `#article/${encodeURIComponent(issue.id)}/${encodeURIComponent(articleId)}`;
   if (window.location.hash !== targetHash) {
-    window.location.hash = targetHash;
+    if (fromArticle && window.history && typeof window.history.replaceState === 'function') {
+      try {
+        window.history.replaceState(null, '', targetHash);
+      } catch {
+        window.location.hash = targetHash;
+      }
+    } else {
+      if (!fromArticle && state.articleOrigin) {
+        state.articleOrigin.pushedByApp = true;
+      }
+      window.location.hash = targetHash;
+    }
   }
   render(true);
-  applyArticleScrollRestore(issue, state.activeIssuePath, articleId);
+  applyArticleScrollRestore(issue, state.activeIssuePath, articleId, { forceTop });
   dom.main.focus({ preventScroll: true });
 }
 
@@ -1755,14 +2281,50 @@ function goBackFromBackground() {
 }
 
 function goBackFromArticle() {
-  if (window.history.length > 1 && window.location.hash.startsWith('#article/')) {
-    flushPendingArticleScroll();
-    state.suppressArticleScrollCapture = true;
-    clearArticleScrollTimers();
-    window.history.back();
-  } else {
-    navigateToTab(state.lastTab || 'today');
+  flushPendingArticleScroll();
+  state.suppressArticleScrollCapture = true;
+  clearArticleScrollTimers();
+  const origin = state.articleOrigin;
+  const targetTab = (origin && origin.tab) || state.lastTab || 'today';
+  if (origin && origin.tab) {
+    if (origin.tab === 'archives' && origin.archiveFilterCategory) {
+      state.archiveFilterCategory = origin.archiveFilterCategory;
+    }
+    state.scrollPositions.set(origin.tab, origin.scrollY || 0);
   }
+  state.articleOrigin = null;
+  state.pendingArticleScrollIntent = null;
+
+  if (
+    origin &&
+    origin.pushedByApp &&
+    window.history &&
+    window.history.length > 1 &&
+    window.location.hash.startsWith('#article/')
+  ) {
+    window.history.back();
+    return;
+  }
+
+  const targetHash = `#${targetTab}`;
+  if (window.history && typeof window.history.replaceState === 'function') {
+    try {
+      window.history.replaceState(null, '', targetHash);
+      state.route = { view: 'tab', tab: targetTab, issueId: null, articleId: null };
+      state.lastTab = targetTab;
+      state.suppressArticleScrollCapture = false;
+      state.hasUserScrolledArticle = false;
+      state.activeArticlePosKey = '';
+      state.lastObservedArticleScrollY = null;
+      render(true);
+      restoreScrollForTab(targetTab);
+      if (categoryForTab(targetTab)) dom.main.focus({ preventScroll: true });
+      return;
+    } catch {
+      // Fall back to navigateToTab if replaceState is unavailable.
+    }
+  }
+  navigateToTab(targetTab);
 }
 
 /* ── Data Loading ── */
@@ -1795,8 +2357,13 @@ async function loadIssueByPath(path, { setAsCurrent = false } = {}) {
     state.loadingIssue = false;
     state.issueError = null;
     render(true);
-    if (state.route.view === 'article') {
-      applyArticleScrollRestore(issue, state.activeIssuePath, state.route.articleId);
+    if (state.route.view === 'article' && state.route.issueId === issue.id) {
+      const intent = state.pendingArticleScrollIntent;
+      const forceTop = intent && intent.issueId === issue.id && intent.articleId === state.route.articleId
+        ? intent.forceTop
+        : true;
+      state.pendingArticleScrollIntent = null;
+      applyArticleScrollRestore(issue, state.activeIssuePath, state.route.articleId, { forceTop });
     }
     if (issueHasEligibleMedia(issue)) {
       loadMediaMapIfNeeded(issue);
@@ -1826,6 +2393,64 @@ async function loadArchives() {
     state.archivesError = err instanceof Error ? err.message : '无法加载往期目录';
   }
   if (state.route.view === 'tab' && state.route.tab === 'archives') render(false);
+}
+
+function resolveAndLoadIssueForArticleRoute(issueId) {
+  if (!issueId) return Promise.resolve(false);
+  if (state.currentIssue && state.currentIssue.id === issueId) {
+    state.activeIssue = state.currentIssue;
+    state.activeIssuePath = CURRENT_DATA_PATH;
+    state.issueError = null;
+    state.archiveRouteLookup.set(issueId, { state: 'ready' });
+    return Promise.resolve(true);
+  }
+  if (state.issueCache.has(issueId)) {
+    const cached = state.issueCache.get(issueId);
+    state.activeIssue = cached.issue;
+    state.activeIssuePath = cached.path;
+    state.issueError = null;
+    state.archiveRouteLookup.set(issueId, { state: 'ready' });
+    return Promise.resolve(true);
+  }
+  const existing = state.archiveRouteLookup.get(issueId);
+  if (existing && existing.state === 'loading' && existing.promise) return existing.promise;
+  if (existing && (existing.state === 'ready' || existing.state === 'not-found' || existing.state === 'error')) {
+    return Promise.resolve(existing.state === 'ready');
+  }
+  const lookupEntry = { state: 'loading', promise: null };
+  state.archiveRouteLookup.set(issueId, lookupEntry);
+  const promise = (async () => {
+    try {
+      if (state.archives === null) {
+        const raw = await fetchJsonStrict(ARCHIVES_DATA_PATH);
+        state.archives = validateArchives(raw);
+        state.archivesError = null;
+      }
+      const match = (state.archives || []).find(
+        (entry) => entry && (entry.id === issueId || entry.date === issueId) && isAllowedDataPath(entry.path)
+      );
+      if (!match) {
+        state.archiveRouteLookup.set(issueId, { state: 'not-found' });
+        return false;
+      }
+      const ok = await loadIssueByPath(match.path);
+      if (ok && state.activeIssue && state.activeIssue.id === issueId) {
+        state.archiveRouteLookup.set(issueId, { state: 'ready' });
+        return true;
+      }
+      state.archiveRouteLookup.set(issueId, { state: ok ? 'not-found' : 'error' });
+      return false;
+    } catch {
+      state.archiveRouteLookup.set(issueId, { state: 'error' });
+      return false;
+    } finally {
+      if (state.route.view === 'article' && state.route.issueId === issueId) {
+        render(false);
+      }
+    }
+  })();
+  lookupEntry.promise = promise;
+  return promise;
 }
 
 async function returnToToday() {
@@ -1971,7 +2596,7 @@ function buildResumeCard(issue, isArchive) {
     el('button', {
       type: 'button',
       className: 'resume-btn',
-      onClick: () => openArticle(issue, article.id),
+      onClick: () => openArticle(issue, article.id, { resume: true }),
     }, [
       el('span', { className: 'row-main' }, [
         el('span', { className: 'resume-kicker', textContent: kicker }),
@@ -1983,17 +2608,109 @@ function buildResumeCard(issue, isArchive) {
   ]);
 }
 
+function formatReadingStatusBadge(item, label) {
+  if (!item) return { label, value: '读取中', cls: 'is-pending' };
+  if (item.status === 'today') return { label, value: `今日 · ${item.date}`, cls: 'is-today' };
+  if (item.status === 'history') return { label, value: `往期 · ${item.date}`, cls: 'is-history' };
+  if (item.status === 'not-updated') return { label, value: '暂未更新', cls: 'is-empty' };
+  return { label, value: '读取失败', cls: 'is-failed' };
+}
+
+function buildStatusOverviewBar(projection) {
+  if (!projection) return null;
+  const items = [
+    formatReadingStatusBadge(projection.news, '新闻'),
+    formatReadingStatusBadge(projection.deep, '深读'),
+    formatReadingStatusBadge(projection.books, '书荐'),
+  ];
+  return el('div', { className: 'edition-status-bar', role: 'status', 'aria-label': '各栏目刊期状态' }, items.map((it) =>
+    el('div', { className: `edition-status-item ${it.cls}` }, [
+      el('span', { className: 'edition-status-label', textContent: it.label }),
+      el('span', { className: 'edition-status-val', textContent: it.value }),
+    ])
+  ));
+}
+
+function buildReadingModeSwitch() {
+  return el('div', { className: 'reading-mode-bar', role: 'group', 'aria-label': '首页阅读模式' }, [
+    el('button', {
+      type: 'button',
+      className: `reading-mode-btn${state.readingMode === 'ten-min' ? ' is-active' : ''}`,
+      'aria-pressed': String(state.readingMode === 'ten-min'),
+      textContent: '十分钟模式',
+      onClick: () => {
+        if (state.readingMode === 'ten-min') return;
+        state.readingMode = 'ten-min';
+        announce('已切换至十分钟模式');
+        render(true);
+      },
+    }),
+    el('button', {
+      type: 'button',
+      className: `reading-mode-btn${state.readingMode === 'explore' ? ' is-active' : ''}`,
+      'aria-pressed': String(state.readingMode === 'explore'),
+      textContent: '探索模式',
+      onClick: () => {
+        if (state.readingMode === 'explore') return;
+        state.readingMode = 'explore';
+        announce('已切换至探索模式');
+        render(true);
+      },
+    }),
+  ]);
+}
+
+function buildCognitionCard(issue, projection) {
+  const cog = projection && projection.cognition;
+  if (!cog || !cog.question || !cog.answer) return null;
+  const kindLabel = cog.answer.kind === 'fact' ? '已核验事实' : '编辑分析';
+  const sources = Array.isArray(cog.answer.sources) ? cog.answer.sources : [];
+  return el('section', { className: 'group-section cognition-section', 'aria-label': '今日认知' }, [
+    el('div', { className: 'group-header' }, [
+      el('h2', { className: 'group-title', textContent: '今日认知' }),
+      el('span', { className: 'group-count', textContent: '思考一刻' }),
+    ]),
+    el('details', { className: 'cognition-card', open: state.readingMode === 'explore' ? true : undefined }, [
+      el('summary', { className: 'cognition-summary' }, [
+        el('span', { className: 'cognition-question', textContent: cog.question }),
+        el('span', { className: 'cognition-hint', textContent: '展开查看解答与依据' }),
+      ]),
+      el('div', { className: 'cognition-answer' }, [
+        el('span', { className: `book-point-kind ${cog.answer.kind === 'fact' ? 'is-fact' : 'is-editorial'}`, textContent: kindLabel }),
+        el('p', { className: 'cognition-answer-text', textContent: cog.answer.text }),
+        sources.length > 0
+          ? el('div', { className: 'cognition-sources' }, sources.map((src) =>
+              /^https:\/\//.test(src.canonicalUrl || '')
+                ? el('a', {
+                    className: 'source-link',
+                    href: src.canonicalUrl,
+                    target: '_blank',
+                    rel: 'noopener noreferrer',
+                    textContent: src.title || src.publisher || src.canonicalUrl,
+                  })
+                : null
+            ))
+          : null,
+        el('button', {
+          type: 'button',
+          className: 'secondary-btn cognition-origin-btn',
+          textContent: '查看原文',
+          onClick: () => openArticle(issue, cog.answer.articleId, { resume: false }),
+        }),
+      ]),
+    ]),
+  ]);
+}
+
 function buildIssueCover(issue, highlights, coverMedia) {
   const lead = extractCoverLead(issue, highlights);
   const metaBits = [
-    issue.id && issue.id !== 'unknown-issue' ? issue.id : '',
     formatDateLabel(issue.date),
-    issue.revision !== undefined ? `r${issue.revision}` : '',
     formatReadingTime(issue.readingMinutes),
   ].filter(Boolean);
 
   const coverEl = el('section', {
-    className: `issue-cover${coverMedia ? ' has-media' : ''}`,
+    className: `issue-cover${coverMedia ? ' has-media' : ' is-typo-editorial'}`,
     'aria-label': '本期封面',
   });
 
@@ -2028,20 +2745,40 @@ function buildRowSignificance(article) {
 
 function renderTodayView(issue) {
   const isArchive = state.activeIssuePath !== CURRENT_DATA_PATH;
+  const projection = !isArchive ? getReadingProjection(issue) : null;
   const eyebrowParts = [formatDateLabel(issue.date)];
   const totalRt = formatReadingTime(issue.readingMinutes);
   if (totalRt) eyebrowParts.push(totalRt);
 
-  const nodes = [
-    buildLargeHeader(isArchive ? '往期刊期' : '今日', {
-      eyebrow: eyebrowParts.join(' · '),
-      status: issueDisplayStatus(issue),
-    }),
-  ];
+  const nodes = [];
+  if (!isArchive) {
+    const status = issueDisplayStatus(issue);
+    const statusPill = status && status !== 'published' ? buildStatusPill(status) : null;
+    nodes.push(
+      el('div', { className: 'magazine-masthead', 'aria-label': '世界杂志刊头' }, [
+        el('div', { className: 'masthead-brand-row' }, [
+          el('span', { className: 'masthead-wordmark', textContent: 'WORLD.' }),
+          el('span', { className: 'masthead-tagline', textContent: '每日全球杂志' }),
+        ]),
+        el('div', { className: 'masthead-meta-row' }, [
+          el('span', { className: 'masthead-date', textContent: eyebrowParts.join(' · ') }),
+          statusPill,
+        ]),
+      ])
+    );
+  } else {
+    nodes.push(
+      buildLargeHeader('往期刊期', {
+        eyebrow: eyebrowParts.join(' · '),
+        status: issueDisplayStatus(issue),
+      })
+    );
+  }
 
   const nonDeepArticles = issue.articles.filter((a) => a.category !== 'deep');
   const deepArticles = issue.articles.filter((a) => a.category === 'deep');
   const highlights = nonDeepArticles.slice(0, 3);
+  const extraNews = nonDeepArticles.slice(3);
 
   // Deduplicate and cap home images at MAX_HOME_IMAGES (5).
   // Prefer licensed media over generated media for the cover.
@@ -2059,13 +2796,22 @@ function renderTodayView(issue) {
     usedHomeMediaPaths.add(coverMedia.path);
   }
 
-  // 0. 轻量每日主题封面（无配图时保持清爽排版留白，无粗糙占位）
+  // 0. 杂志每日封面（无授权配图时保持精致文字版式留白，无假图）
   nodes.push(buildIssueCover(issue, highlights, coverMedia));
+
+  // 0.2 各栏目独立真实刊期状态（由 reading-core.mjs 纯投影驱动，不承诺固定时间）
+  const statusBar = buildStatusOverviewBar(projection);
+  if (statusBar) nodes.push(statusBar);
 
   // 0.5 紧凑阅读进度（仅计常规文章，不含深读/背景）与继续阅读入口
   nodes.push(buildTodayProgressCard(issue, isArchive));
   const resumeCard = buildResumeCard(issue, isArchive);
   if (resumeCard) nodes.push(resumeCard);
+
+  // 0.8 双阅读模式切换（十分钟模式 / 探索模式，共用同一已验证事实数据）
+  if (!isArchive) {
+    nodes.push(buildReadingModeSwitch());
+  }
 
   // 1. 第一屏：今日精选（最多 3 条非 deep）
   if (highlights.length > 0) {
@@ -2103,7 +2849,7 @@ function renderTodayView(issue) {
                 {
                   type: 'button',
                   className: `row-button is-top-align${read ? ' is-read' : ''}`,
-                  onClick: () => openArticle(issue, art.id),
+                  onClick: () => openArticle(issue, art.id, { resume: false }),
                 },
                 [
                   el('span', { className: 'row-index', textContent: String(idx + 1).padStart(2, '0') }),
@@ -2127,6 +2873,53 @@ function renderTodayView(issue) {
       ])
     );
   }
+
+  // 1.5 探索模式展开其余常规新闻（共用同一已验证事实数据，不重复前三篇）
+  if (!isArchive && state.readingMode === 'explore' && extraNews.length > 0) {
+    nodes.push(
+      el('section', { className: 'group-section', 'aria-labelledby': 'more-news-heading' }, [
+        el('div', { className: 'group-header' }, [
+          el('h2', { id: 'more-news-heading', className: 'group-title', textContent: '更多今日新闻' }),
+          el('span', { className: 'group-count', textContent: `${extraNews.length}` }),
+        ]),
+        el(
+          'div',
+          { className: 'inset-group' },
+          extraNews.map((art) => {
+            const read = isRead(issue, art.id);
+            const meta = [categoryLabel(art.category), formatReadingTime(art.readingMinutes)]
+              .filter(Boolean)
+              .join(' · ');
+            return el('div', { className: 'list-row' }, [
+              el(
+                'button',
+                {
+                  type: 'button',
+                  className: `row-button is-top-align${read ? ' is-read' : ''}`,
+                  onClick: () => openArticle(issue, art.id, { resume: false }),
+                },
+                [
+                  el('span', { className: 'row-main' }, [
+                    el('span', { className: 'row-title', textContent: art.title }),
+                    art.summary ? el('span', { className: 'row-summary', textContent: art.summary }) : null,
+                    el('span', {
+                      className: 'row-meta',
+                      textContent: read ? `${meta} · 已读` : meta,
+                    }),
+                  ]),
+                  makeChevronIcon(),
+                ]
+              ),
+            ]);
+          })
+        ),
+      ])
+    );
+  }
+
+  // 2. 今日认知卡（仅在 readingState().cognition 非空且为今日有效期刊时展示）
+  const cogCard = buildCognitionCard(issue, projection);
+  if (cogCard) nodes.push(cogCard);
 
   nodes.push(renderCategoryDirectory(issue));
 
@@ -2159,7 +2952,7 @@ function renderTodayView(issue) {
             {
               type: 'button',
               className: 'deep-entry-btn',
-              onClick: () => openArticle(issue, deep.id),
+              onClick: () => openArticle(issue, deep.id, { resume: false }),
             },
             [
               el('span', { className: 'row-main' }, [
@@ -2176,8 +2969,81 @@ function renderTodayView(issue) {
     );
   }
 
+  if (!isArchive) {
+    nodes.push(buildTodayBooksEntry());
+  }
+
   nodes.push(buildFooter(issue));
   return nodes;
+}
+
+function buildTodayBooksEntry() {
+  if (state.booksState === 'idle' && typeof fetch === 'function') {
+    loadBooksIfNeeded();
+  }
+  let subtitle = '独立选读 · 不计入新闻阅读进度';
+  let title = '前往每日书架';
+  if (state.booksMode === 'v2') {
+    const { todayEntry, recentDays, olderDays } = getBooksV2Split();
+    if (todayEntry) {
+      const cached = state.booksV2DayCache.get(todayEntry.date);
+      if (!cached && typeof fetch === 'function') {
+        loadBooksV2DayIfNeeded(todayEntry);
+      }
+      if (cached && cached.state === 'ready' && cached.day) {
+        if (cached.day.books.length > 0) {
+          title = `今日书荐 · ${cached.day.books.length} 本`;
+          subtitle = '独立选读，不计入新闻阅读进度';
+        } else {
+          title = '今日暂无新书荐';
+          subtitle = '已确认空单 · 可浏览历史书单';
+        }
+      } else if (cached && cached.state === 'invalid') {
+        title = '今日书荐校验未通过';
+        subtitle = '今日书单未通过校验，不展示数量，可前往书架查看';
+      } else if (cached && cached.state === 'unavailable') {
+        title = '今日书荐暂不可用';
+        subtitle = '今日书单读取失败或未缓存，可查看历史书单';
+      } else {
+        title = '今日书荐 · 校验中';
+        subtitle = '正在校验今日书单，不计入新闻阅读进度';
+      }
+    } else if (recentDays.length > 0) {
+      title = `近 7 日书荐 · ${recentDays.length} 天`;
+      subtitle = '今日暂无新单，不以旧书冒充今日';
+    } else if (olderDays.length > 0) {
+      title = '浏览历史书单';
+      subtitle = `近 7 日暂无新单 · 共 ${olderDays.length} 天历史归档`;
+    } else {
+      title = '每日书架';
+      subtitle = '当前暂无已审日书单';
+    }
+  } else if (state.booksMode === 'v1') {
+    title = '前往每周书架';
+    subtitle = '独立选读 · 不计入新闻阅读进度';
+  } else if (state.booksMode === 'invalid') {
+    title = '每日书架暂不可用';
+    subtitle = '本地书架索引校验未通过，不计入新闻阅读进度';
+  } else if (state.booksMode === 'unavailable') {
+    title = '书架暂未收录已审书单';
+    subtitle = '当前刊期未配置书架文件，不计入新闻阅读进度';
+  }
+  return el('section', { className: 'group-section', 'aria-label': '每日书荐入口' }, [
+    el('div', { className: 'inset-group' }, [
+      el('button', {
+        type: 'button',
+        className: 'today-books-entry-btn',
+        onClick: () => navigateToTab('books'),
+      }, [
+        el('span', { className: 'row-main' }, [
+          el('span', { className: 'today-books-kicker', textContent: '书架 · 独立选读' }),
+          el('span', { className: 'row-title', textContent: title }),
+          el('span', { className: 'row-meta', textContent: subtitle }),
+        ]),
+        makeChevronIcon(),
+      ]),
+    ]),
+  ]);
 }
 
 /* ── Category Views ── */
@@ -2270,7 +3136,7 @@ function renderCategoryView(issue, category) {
           el('button', {
             type: 'button',
             className: `row-button is-top-align${read ? ' is-read' : ''}`,
-            onClick: () => openArticle(issue, article.id),
+            onClick: () => openArticle(issue, article.id, { resume: false }),
           }, [
             el('span', { className: 'row-main' }, [
               el('span', { className: 'row-title', textContent: article.title }),
@@ -2463,7 +3329,7 @@ function renderArchivesView() {
                 onClick: () => {
                   state.activeIssue = issue;
                   state.activeIssuePath = path;
-                  openArticle(issue, article.id);
+                  openArticle(issue, article.id, { resume: false });
                 },
               }, [
                 el('span', { className: 'row-main' }, [
@@ -2538,13 +3404,69 @@ function renderArchivesView() {
 /* ── World Bookshelf Views (v0.6) ── */
 
 function buildTypoBookCover(book, { detail = false } = {}) {
+  const { primary } = getBookDisplayTitles(book);
   return el('div', {
     className: `book-cover-typo${detail ? ' is-detail' : ''}`,
     'aria-hidden': 'true',
   }, [
-    el('span', { className: 'book-cover-title', textContent: book.title }),
+    el('span', { className: 'book-cover-title', textContent: primary || book.title }),
     el('span', { className: 'book-cover-tag', textContent: '文字封面' }),
   ]);
+}
+
+function createVerifiedCoverImg(book, objectUrl, detail, targetNode) {
+  const { primary } = getBookDisplayTitles(book);
+  const frame = el('div', {
+    className: `book-cover-frame${detail ? ' is-detail' : ''}`,
+  });
+  const img = el('img', {
+    className: 'book-cover-img',
+    src: objectUrl,
+    alt: `${primary} 英文原版封面`,
+    loading: detail ? 'eager' : 'lazy',
+    decoding: 'async',
+  });
+  img.addEventListener('error', () => {
+    revokeCoverCacheEntry(book.cover.sha256);
+    const fallback = buildTypoBookCover(book, { detail });
+    if (typeof frame.replaceWith === 'function') {
+      frame.replaceWith(fallback);
+    } else if (typeof replaceChildren === 'function') {
+      frame.className = `book-cover-typo${detail ? ' is-detail' : ''}`;
+      replaceChildren(frame, fallback.children);
+    }
+  });
+  frame.appendChild(img);
+  if (targetNode && typeof targetNode.replaceWith === 'function') {
+    targetNode.replaceWith(frame);
+  }
+  return frame;
+}
+
+function buildBookCover(book, { detail = false } = {}) {
+  if (!isValidApprovedCover(book)) {
+    return buildTypoBookCover(book, { detail });
+  }
+  const { sha256 } = book.cover;
+  const cached = state.booksCoverCache.get(sha256);
+  if (cached && cached.state === 'ready' && cached.objectUrl) {
+    return createVerifiedCoverImg(book, cached.objectUrl, detail, null);
+  }
+  const fallback = buildTypoBookCover(book, { detail });
+  if (cached && cached.state === 'failed') {
+    return fallback;
+  }
+  // Start with typographic fallback; NEVER render an unverified cover path.
+  fallback.setAttribute('data-cover-sha256', sha256);
+  verifyAndLoadCoverBytes(book).then((objectUrl) => {
+    if (!objectUrl) return;
+    const currentHash = typeof fallback.getAttribute === 'function'
+      ? fallback.getAttribute('data-cover-sha256')
+      : fallback.attrs && fallback.attrs['data-cover-sha256'];
+    if (currentHash !== sha256) return;
+    createVerifiedCoverImg(book, objectUrl, detail, fallback);
+  });
+  return fallback;
 }
 
 function bookPointKindLabel(kind) {
@@ -2553,11 +3475,106 @@ function bookPointKindLabel(kind) {
   return ['编辑推论', 'is-editorial'];
 }
 
+function renderBookRow(book) {
+  const wanted = isWantRead(book.editionId);
+  const { primary, secondary, zhBadge } = getBookDisplayTitles(book);
+  const meta = [book.author, `${book.year} 年`, book.difficulty, `适合：${book.audience}`]
+    .filter(Boolean).join(' · ');
+  return el('div', { className: 'list-row' }, [
+    el('button', {
+      type: 'button',
+      className: 'book-row-btn',
+      onClick: () => openBook(book.editionId),
+    }, [
+      buildBookCover(book),
+      el('span', { className: 'row-main' }, [
+        el('span', { className: 'row-title' }, [
+          primary,
+          zhBadge ? el('span', { className: 'book-zh-pill', textContent: zhBadge }) : null,
+          wanted ? el('span', { className: 'book-want-pill', textContent: '想读' }) : null,
+        ]),
+        secondary ? el('span', { className: 'book-orig-title', textContent: secondary }) : null,
+        el('span', { className: 'row-summary', textContent: book.reason }),
+        el('span', { className: 'row-meta', textContent: meta }),
+      ]),
+      makeChevronIcon(),
+    ]),
+  ]);
+}
+
+function renderBooksV2DaySection(entry, today) {
+  const cached = state.booksV2DayCache.get(entry.date);
+  if (!cached) {
+    loadBooksV2DayIfNeeded(entry);
+  }
+  const isToday = entry.date === today;
+  const dateHeading = `${formatDateLabel(entry.date)}${isToday ? ' · 今日' : ''} · r${entry.revision}`;
+  const countLabel = entry.count === 0 ? '0 本' : `${entry.count} 本`;
+
+  if (!cached || cached.state === 'loading') {
+    return el('section', { className: 'group-section', 'aria-label': dateHeading }, [
+      el('div', { className: 'group-header' }, [
+        el('h2', { className: 'group-title', textContent: dateHeading }),
+        el('span', { className: 'group-count', textContent: countLabel }),
+      ]),
+      el('div', { className: 'inset-group' }, [
+        el('div', { className: 'row-empty-text', textContent: '正在读取并校验当日书单…' }),
+      ]),
+    ]);
+  }
+
+  if (cached.state === 'invalid') {
+    return el('section', { className: 'group-section', 'aria-label': dateHeading }, [
+      el('div', { className: 'group-header' }, [
+        el('h2', { className: 'group-title', textContent: dateHeading }),
+        el('span', { className: 'group-count', textContent: '校验失败' }),
+      ]),
+      el('div', { className: 'inset-group' }, [
+        el('div', { className: 'row-empty-text', textContent: '该日书单哈希或格式校验未通过，为避免误导已暂停显示。' }),
+      ]),
+    ]);
+  }
+
+  if (cached.state === 'unavailable') {
+    return el('section', { className: 'group-section', 'aria-label': dateHeading }, [
+      el('div', { className: 'group-header' }, [
+        el('h2', { className: 'group-title', textContent: dateHeading }),
+        el('span', { className: 'group-count', textContent: '不可用' }),
+      ]),
+      el('div', { className: 'inset-group' }, [
+        el('div', { className: 'row-empty-text', textContent: '该日书单文件暂不可用或尚未缓存。' }),
+      ]),
+    ]);
+  }
+
+  const day = cached.day;
+  const releasedText = formatLabeledTime('发布', day.releasedAt);
+  const reviewedText = formatLabeledTime('审阅', day.reviewedAt);
+
+  return el('section', { className: 'group-section', 'aria-label': dateHeading }, [
+    el('div', { className: 'group-header' }, [
+      el('h2', { className: 'group-title', textContent: dateHeading }),
+      el('span', { className: 'group-count', textContent: `${day.books.length} 本` }),
+    ]),
+    day.books.length === 0
+      ? el('div', { className: 'inset-group' }, [
+          el('div', { className: 'row-empty-text', textContent: `当日暂无推荐（已确认空单） · ${reviewedText}` }),
+        ])
+      : el('div', { className: 'inset-group' }, [
+          ...day.books.map((book) => renderBookRow(book)),
+          el('div', { className: 'list-row book-day-meta-row' }, [
+            el('span', { className: 'row-meta', textContent: `${releasedText} · ${reviewedText}` }),
+          ]),
+        ]),
+  ]);
+}
+
 function renderBooksView() {
   loadBooksIfNeeded();
+  const isV2 = state.booksMode === 'v2';
   const nodes = [
     buildLargeHeader('书架', {
-      eyebrow: '每周精选 · 独立选读',
+      eyebrow: isV2 ? '每日书荐 · 独立选读' : '每周精选 · 独立选读',
       subtitle: '不计入每日阅读进度。仅展示已独立审验的书目与官方来源依据。',
     }),
   ];
@@ -2577,6 +3594,73 @@ function renderBooksView() {
     return nodes;
   }
 
+  if (isV2) {
+    if (state.booksV2Days.length === 0) {
+      nodes.push(buildStateCard('暂无已审日书单', '当前尚未收录每日书荐记录，不以营销榜单凑数。'));
+      return nodes;
+    }
+    const { today, recentDays, olderDays } = getBooksV2Split();
+    if (recentDays.length === 0 && !state.booksV2ShowAllHistory) {
+      nodes.push(buildStateCard(
+        '近 7 日暂无新书荐',
+        '不以历史书单冒充今日。你可以展开查看完整历史归档。',
+        olderDays.length > 0 ? [
+          el('button', {
+            type: 'button',
+            className: 'secondary-btn',
+            textContent: `查看历史书单（${olderDays.length} 天）`,
+            onClick: () => {
+              state.booksV2ShowAllHistory = true;
+              for (const entry of olderDays) loadBooksV2DayIfNeeded(entry);
+              render(false);
+            },
+          }),
+        ] : []
+      ));
+      return nodes;
+    }
+    for (const entry of recentDays) {
+      nodes.push(renderBooksV2DaySection(entry, today));
+    }
+    if (olderDays.length > 0) {
+      if (state.booksV2ShowAllHistory) {
+        for (const entry of olderDays) {
+          nodes.push(renderBooksV2DaySection(entry, today));
+        }
+        nodes.push(
+          el('div', { className: 'books-history-toggle-wrap' }, [
+            el('button', {
+              type: 'button',
+              className: 'secondary-btn books-history-toggle',
+              textContent: '收起较早历史书单',
+              onClick: () => {
+                state.booksV2ShowAllHistory = false;
+                render(false);
+              },
+            }),
+          ])
+        );
+      } else {
+        nodes.push(
+          el('div', { className: 'books-history-toggle-wrap' }, [
+            el('button', {
+              type: 'button',
+              className: 'secondary-btn books-history-toggle',
+              textContent: `查看历史书单（${olderDays.length} 天）`,
+              onClick: () => {
+                state.booksV2ShowAllHistory = true;
+                for (const entry of olderDays) loadBooksV2DayIfNeeded(entry);
+                render(false);
+              },
+            }),
+          ])
+        );
+      }
+    }
+    return nodes;
+  }
+
+  // Legacy v1 fallback (never infers "today" from weekStart)
   const hasAnyBooks = state.booksWeeks.some((w) => Array.isArray(w.books) && w.books.length > 0);
   if (!hasAnyBooks) {
     nodes.push(buildStateCard('暂无已审书目', '本周暂未收录符合依据要求的书单，不以营销榜单凑数。'));
@@ -2596,30 +3680,12 @@ function renderBooksView() {
           ? el('div', { className: 'inset-group' }, [
               el('div', { className: 'row-empty-text', textContent: `本周暂无推荐 · ${reviewedText}` }),
             ])
-          : el('div', { className: 'inset-group' }, w.books.map((book) => {
-              const wanted = isWantRead(book.editionId);
-              const meta = [book.author, `${book.year} 年`, book.difficulty, `适合：${book.audience}`]
-                .filter(Boolean).join(' · ');
-              return el('div', { className: 'list-row' }, [
-                el('button', {
-                  type: 'button',
-                  className: 'book-row-btn',
-                  onClick: () => openBook(book.editionId),
-                }, [
-                  buildTypoBookCover(book),
-                  el('span', { className: 'row-main' }, [
-                    el('span', { className: 'row-title' }, [
-                      book.title,
-                      wanted ? el('span', { className: 'book-want-pill', textContent: '想读' }) : null,
-                    ]),
-                    el('span', { className: 'row-summary', textContent: book.reason }),
-                    el('span', { className: 'row-meta', textContent: meta }),
-                    el('span', { className: 'row-meta', textContent: reviewedText }),
-                  ]),
-                  makeChevronIcon(),
-                ]),
-              ]);
-            })),
+          : el('div', { className: 'inset-group' }, [
+              ...w.books.map((book) => renderBookRow(book)),
+              el('div', { className: 'list-row book-day-meta-row' }, [
+                el('span', { className: 'row-meta', textContent: reviewedText }),
+              ]),
+            ]),
       ])
     );
   }
@@ -2629,9 +3695,34 @@ function renderBooksView() {
 
 function renderBookDetailView() {
   loadBooksIfNeeded();
-  const entry = state.booksByEdition.get(state.route.articleId);
+  const editionId = state.route.articleId;
+  const entry = state.booksByEdition.get(editionId);
   if (state.booksState === 'idle' || state.booksState === 'loading') {
     return [buildStateCard('正在读取书目详情…', '请稍候。')];
+  }
+  if (!entry && state.booksMode === 'v2') {
+    const search = state.booksV2EditionSearch.get(editionId);
+    if (!search && typeof fetch === 'function') {
+      ensureBookV2EditionLoaded(editionId);
+      return [buildStateCard('正在读取历史书单…', '正在按需校验该书所属日期的本地数据，请稍候。')];
+    }
+    if (search && search.state === 'loading') {
+      return [buildStateCard('正在读取历史书单…', '正在按需校验该书所属日期的本地数据，请稍候。')];
+    }
+    if (search && search.state === 'invalid') {
+      return [buildStateCard(
+        '书目校验未通过',
+        '该书所属日书单未通过哈希或格式校验，为避免误导已暂停显示。',
+        [el('button', { type: 'button', className: 'secondary-btn', textContent: '返回书架', onClick: () => goBackFromBook() })]
+      )];
+    }
+    if (search && search.state === 'unavailable') {
+      return [buildStateCard(
+        '书目暂不可用',
+        '该书所属历史日书单读取失败或尚未缓存，稍后可重试。',
+        [el('button', { type: 'button', className: 'secondary-btn', textContent: '返回书架', onClick: () => goBackFromBook() })]
+      )];
+    }
   }
   if (!entry) {
     return [buildStateCard(
@@ -2642,6 +3733,8 @@ function renderBookDetailView() {
   }
   const b = entry.book;
   const wanted = isWantRead(b.editionId);
+  const { primary, secondary, zhBadge } = getBookDisplayTitles(b);
+  const hasApprovedCover = isValidApprovedCover(b);
   const pubMeta = [
     b.author,
     b.translator ? `译者：${b.translator}` : '',
@@ -2649,17 +3742,28 @@ function renderBookDetailView() {
     `${b.year} 年`,
     b.isbn ? `ISBN ${b.isbn}` : '',
   ].filter(Boolean).join(' · ');
+  const issueLabel = entry.date
+    ? `${formatDateLabel(entry.date)} · r${entry.revision}`
+    : `${formatDateLabel(entry.weekStart)} 周 · r${entry.revision}`;
+  const timeMeta = [
+    entry.releasedAt ? formatLabeledTime('发布', entry.releasedAt) : '',
+    formatLabeledTime('审阅', entry.reviewedAt),
+    `难度：${b.difficulty}`,
+  ].filter(Boolean).join(' · ');
 
   const shell = el('article', { className: 'article-shell' }, [
     el('div', { className: 'book-detail-head' }, [
-      buildTypoBookCover(b, { detail: true }),
+      buildBookCover(b, { detail: true }),
       el('div', { className: 'book-detail-meta' }, [
         el('div', { className: 'article-eyebrow' }, [
-          el('span', { className: 'article-cat-label', textContent: `${formatDateLabel(entry.weekStart)} 周 · r${entry.revision}` }),
+          el('span', { className: 'article-cat-label', textContent: issueLabel }),
+          zhBadge ? el('span', { className: 'book-zh-pill', textContent: zhBadge }) : null,
         ]),
-        el('h1', { className: 'article-title', textContent: b.title }),
+        el('h1', { className: 'article-title', textContent: primary }),
+        secondary ? el('p', { className: 'book-orig-title is-detail', textContent: secondary }) : null,
         el('p', { className: 'row-meta', textContent: pubMeta }),
-        el('p', { className: 'row-meta', textContent: `${formatLabeledTime('审阅', entry.reviewedAt)} · 难度：${b.difficulty}` }),
+        el('p', { className: 'row-meta', textContent: timeMeta }),
+        !hasApprovedCover ? el('p', { className: 'row-meta book-cover-note', textContent: '当前暂无授权原版封面，已使用文字封面并保留原出版社版次页。' }) : null,
       ]),
     ]),
     el('div', { className: 'book-actions-row' }, [
@@ -2680,6 +3784,15 @@ function renderBookDetailView() {
             target: '_blank',
             rel: 'noopener noreferrer',
             textContent: '官方版本依据',
+          })
+        : null,
+      (b.titleZhStatus === 'official' || b.titleZhStatus === 'reference') && isValidBookUrl(b.titleZhSource)
+        ? el('a', {
+            className: 'secondary-btn',
+            href: b.titleZhSource,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            textContent: '译名来源',
           })
         : null,
     ]),
@@ -2746,9 +3859,23 @@ function renderSavedView() {
   if (state.savedItems.some((item) => item.kind === 'background')) loadBackgroundIfNeeded();
   if (state.wantReadBooks.length > 0) loadBooksIfNeeded();
   const nodes = [
-    buildLargeHeader('收藏', {
+    buildLargeHeader('收藏与设置', {
       subtitle: '新闻收藏、想读书单与阅读偏好均分别保存在本机，互不混计。',
     }),
+    el('div', { className: 'saved-quick-nav' }, [
+      el('button', {
+        type: 'button',
+        className: 'secondary-btn saved-settings-jump',
+        textContent: '↓ 前往设置',
+        onClick: () => {
+          const target = typeof document.getElementById === 'function' ? document.getElementById('settings-section') : null;
+          if (target && typeof target.scrollIntoView === 'function') {
+            const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+          }
+        },
+      }),
+    ]),
   ];
 
   // Saved articles
@@ -2794,7 +3921,7 @@ function renderSavedView() {
                       if (cached && cached.path === item.issuePath && cached.issue.revision === item.issueRevision) {
                         state.activeIssue = cached.issue;
                         state.activeIssuePath = cached.path;
-                        openArticle(cached.issue, item.articleId);
+                        openArticle(cached.issue, item.articleId, { resume: false });
                         return;
                       }
                       const targetPath = isAllowedDataPath(item.issuePath)
@@ -2802,7 +3929,7 @@ function renderSavedView() {
                         : CURRENT_DATA_PATH;
                       const ok = await loadIssueByPath(targetPath);
                       if (ok && state.activeIssue) {
-                        openArticle(state.activeIssue, item.articleId);
+                        openArticle(state.activeIssue, item.articleId, { resume: false });
                       }
                     },
                   },
@@ -2897,7 +4024,7 @@ function renderSavedView() {
 
   // Reading Preferences
   nodes.push(
-    el('section', { className: 'group-section', 'aria-label': '阅读偏好' }, [
+    el('section', { id: 'settings-section', className: 'group-section', 'aria-label': '阅读偏好' }, [
       el('div', { className: 'group-header' }, [
         el('h2', { className: 'group-title', textContent: '阅读偏好' }),
       ]),
@@ -3294,11 +4421,57 @@ function renderArticleDetails(art,{issue=null,background=null,prev=null,next=nul
           ]);
         });
 
+  // Observations section ("今日之后，值得观察什么") — driven strictly by reading-core.mjs
+  const proj = !background ? getReadingProjection(issue) : null;
+  const obs = proj && Array.isArray(proj.observations)
+    ? proj.observations.find((o) => o.articleId === art.id)
+    : null;
+  if (obs && obs.fact && obs.watch) {
+    const renderObsSources = (list) =>
+      Array.isArray(list) && list.length > 0
+        ? el('div', { className: 'obs-sources' }, list.map((src) =>
+            /^https:\/\//.test(src.canonicalUrl || '')
+              ? el('a', {
+                  className: 'source-link',
+                  href: src.canonicalUrl,
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                  textContent: src.title || src.publisher || src.canonicalUrl,
+                })
+              : null
+          ))
+        : null;
+    nodes.push(
+      el('section', { className: 'group-section obs-section', 'aria-label': '后续观察点' }, [
+        el('div', { className: 'group-header' }, [
+          el('h2', { className: 'group-title', textContent: '之后，值得观察什么' }),
+          el('span', { className: 'group-count', textContent: '事实与待观察' }),
+        ]),
+        el('div', { className: 'inset-group' }, [
+          el('div', { className: 'list-row evidence-row' }, [
+            el('div', { className: 'evidence-meta' }, [
+              el('span', { className: 'book-point-kind is-fact', textContent: '已发生事实' }),
+            ]),
+            el('p', { className: 'evidence-text', textContent: obs.fact.text }),
+            renderObsSources(obs.fact.sources),
+          ]),
+          el('div', { className: 'list-row evidence-row' }, [
+            el('div', { className: 'evidence-meta' }, [
+              el('span', { className: 'book-point-kind is-editorial', textContent: '待观察事项' }),
+            ]),
+            el('p', { className: 'evidence-text', textContent: obs.watch.text }),
+            renderObsSources(obs.watch.sources),
+          ]),
+        ]),
+      ])
+    );
+  }
+
   nodes.push(
     el('section', { className: 'group-section', 'aria-label': '来源依据' }, [
       el('div', { className: 'group-header' }, [
-        el('h2', { className: 'group-title', textContent: '来源依据' }),
-        el('span', { className: 'group-count', textContent: `${sources.length}` }),
+        el('h2', { className: 'group-title', textContent: '来源与核验依据' }),
+        el('span', { className: 'group-count', textContent: `${sources.length} 条` }),
       ]),
       !background && issue.status === 'draft'
         ? el('p', {
@@ -3308,7 +4481,12 @@ function renderArticleDetails(art,{issue=null,background=null,prev=null,next=nul
               : '真实候选证据来源仅作待审参考，不代表已完成审批或正式发布。',
           })
         : null,
-      el('div', { className: 'inset-group' }, sourceRows),
+      el('details', { className: 'sources-disclosure' }, [
+        el('summary', { className: 'sources-disclosure-summary' }, [
+          el('span', { textContent: sources.length > 0 ? `展开查看原证据与出处（${sources.length} 条）` : '查看来源说明' }),
+        ]),
+        el('div', { className: 'inset-group' }, sourceRows),
+      ]),
     ])
   );
 
@@ -3321,7 +4499,7 @@ function renderArticleDetails(art,{issue=null,background=null,prev=null,next=nul
           type: 'button',
           className: 'pager-card',
           disabled: !prev,
-          onClick: () => prev && openArticle(issue, prev.id),
+          onClick: () => prev && openArticle(issue, prev.id, { resume: false, fromArticle: true }),
         },
         [
           el('small', { textContent: '← 上一篇' }),
@@ -3334,13 +4512,31 @@ function renderArticleDetails(art,{issue=null,background=null,prev=null,next=nul
           type: 'button',
           className: 'pager-card is-next',
           disabled: !next,
-          onClick: () => next && openArticle(issue, next.id),
+          onClick: () => next && openArticle(issue, next.id, { resume: false, fromArticle: true }),
         },
         [
           el('small', { textContent: '下一篇 →' }),
           el('span', { textContent: next ? next.title : '已是最后一篇' }),
         ]
       ),
+    ])
+  );
+
+  nodes.push(
+    el('div', { className: 'back-to-top-wrap' }, [
+      el('button', {
+        type: 'button',
+        className: 'secondary-btn back-to-top-btn',
+        textContent: '↑ 回到顶部',
+        onClick: () => {
+          const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          try {
+            window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          } catch {
+            window.scrollTo(0, 0);
+          }
+        },
+      }),
     ])
   );
 
@@ -3388,7 +4584,30 @@ function render(animate = false) {
       true
     );
   } else if (state.route.view === 'article') {
-    content = renderArticleView(state.activeIssue, state.route.articleId);
+    const wantIssueId = state.route.issueId;
+    if (wantIssueId && state.activeIssue.id !== wantIssueId) {
+      const lookup = state.archiveRouteLookup.get(wantIssueId);
+      if (!lookup && typeof fetch === 'function') {
+        resolveAndLoadIssueForArticleRoute(wantIssueId);
+        content = buildStateCard('正在读取往期文章…', '正在按期号加载对应归档内容，请稍候。');
+      } else if (lookup && lookup.state === 'loading') {
+        content = buildStateCard('正在读取往期文章…', '正在按期号加载对应归档内容，请稍候。');
+      } else if (lookup && lookup.state === 'not-found') {
+        content = buildStateCard(
+          '未找到对应刊期',
+          `归档索引中未找到期号 ${wantIssueId}，不会以其他期次文章替代。`,
+          [el('button', { type: 'button', className: 'secondary-btn', textContent: '返回今日', onClick: () => navigateToTab('today') })]
+        );
+      } else {
+        content = buildStateCard(
+          '无法读取该期文章',
+          '归档数据读取或校验失败，请稍后重试。',
+          [el('button', { type: 'button', className: 'secondary-btn', textContent: '返回今日', onClick: () => navigateToTab('today') })]
+        );
+      }
+    } else {
+      content = renderArticleView(state.activeIssue, state.route.articleId);
+    }
   } else {
     const category = categoryForTab(state.route.tab);
     content = category ? renderCategoryView(state.activeIssue, category) : renderTodayView(state.activeIssue);
@@ -3504,6 +4723,8 @@ function initEvents() {
       state.hasUserScrolledArticle = false;
       state.activeArticlePosKey = '';
       state.lastObservedArticleScrollY = null;
+      state.pendingArticleScrollIntent = null;
+      if (previous.view === 'article') state.articleOrigin = null;
       if (previous.view === 'background') state.backgroundOrigin = null;
       if (previous.view === 'book') state.bookOrigin = null;
       state.lastTab = parsed.tab;
@@ -3523,6 +4744,7 @@ function initEvents() {
       state.hasUserScrolledArticle = false;
       state.activeArticlePosKey = '';
       state.lastObservedArticleScrollY = null;
+      state.pendingArticleScrollIntent = null;
       loadBooksIfNeeded();
       render(true);
       window.scrollTo(0, 0);
@@ -3532,17 +4754,31 @@ function initEvents() {
       state.hasUserScrolledArticle = false;
       state.activeArticlePosKey = '';
       state.lastObservedArticleScrollY = null;
+      state.pendingArticleScrollIntent = null;
       render(true);
       window.scrollTo(0,0);
     } else {
-      if (parsed.issueId !== state.activeIssue?.id && state.issueCache.has(parsed.issueId)) {
-        const cached = state.issueCache.get(parsed.issueId);
-        state.activeIssue = cached.issue;
-        state.activeIssuePath = cached.path;
+      const intent = state.pendingArticleScrollIntent;
+      const forceTop = intent && intent.issueId === parsed.issueId && intent.articleId === parsed.articleId
+        ? intent.forceTop
+        : true;
+      state.pendingArticleScrollIntent = null;
+      if (parsed.issueId !== state.activeIssue?.id) {
+        if (state.issueCache.has(parsed.issueId)) {
+          const cached = state.issueCache.get(parsed.issueId);
+          state.activeIssue = cached.issue;
+          state.activeIssuePath = cached.path;
+        } else if (typeof fetch === 'function') {
+          state.pendingArticleScrollIntent = { issueId: parsed.issueId, articleId: parsed.articleId, forceTop };
+          render(true);
+          window.scrollTo(0, 0);
+          resolveAndLoadIssueForArticleRoute(parsed.issueId);
+          return;
+        }
       }
       render(true);
-      if (state.activeIssue) {
-        applyArticleScrollRestore(state.activeIssue, state.activeIssuePath, parsed.articleId);
+      if (state.activeIssue && state.activeIssue.id === parsed.issueId) {
+        applyArticleScrollRestore(state.activeIssue, state.activeIssuePath, parsed.articleId, { forceTop });
       } else {
         window.scrollTo(0, 0);
       }
@@ -3575,6 +4811,10 @@ async function bootstrap() {
   }
 
   await loadIssueByPath(CURRENT_DATA_PATH, { setAsCurrent: true });
+
+  if (state.route.view === 'article' && state.route.issueId && state.currentIssue?.id !== state.route.issueId) {
+    await resolveAndLoadIssueForArticleRoute(state.route.issueId);
+  }
 
   if (state.route.view === 'tab' && state.route.tab === 'archives') {
     loadArchives();
