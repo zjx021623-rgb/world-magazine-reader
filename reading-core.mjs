@@ -93,3 +93,132 @@ export function readingState(issue,bookDay,now=Date.now()) {
   }
   return {news,deep,books,cognition,observations};
 }
+
+// Independent of issue/book availability. Day labels always refer to first release.
+function requireDeep(value) {
+  if(!value) throw Error('Invalid deep release');
+}
+export function deepTime(value,now) {
+  requireDeep(typeof value==='string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value));
+  return publication(value,now);
+}
+export function articleLink(raw,synthetic) {
+  const u=new URL(raw);
+  const host=u.hostname;
+  const labels=host.split('.');
+  const tld=labels.at(-1);
+  if(!(/^https:\/\/[^/@?#]/.test(raw) && !u.username && !u.password && !u.port &&
+    host.length<=253 && labels.length>=2 &&
+    labels.every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x)) &&
+    /^[a-z]{2,}$/.test(tld) &&
+    !['local','localhost','test','example'].includes(tld) &&
+    !/(^|\.)example\.(com|net|org)$/.test(host) &&
+    (tld==='invalid')===synthetic)) throw Error('unsafe URL');
+  u.hash='';
+  return u.href;
+}
+const deepId=v=>typeof v==='string' && /^[a-z][a-z0-9-]{0,63}$/.test(v);
+const digestHex=v=>typeof v==='string' && /^[a-f0-9]{64}$/.test(v);
+const nonempty=v=>Array.isArray(v) && v.length>0;
+const filled=v=>typeof v==='string' && /\S/.test(v);
+function deepFields(value,names) {
+  const keys=names.split(' ');
+  requireDeep(value && typeof value==='object' && !Array.isArray(value) &&
+    Object.keys(value).length===keys.length && keys.every(k=>Object.hasOwn(value,k)));
+}
+function deepDate(value) {
+  if(typeof value==='string' && value.length===10) calendar(value);
+  else deepTime(value,Infinity);
+}
+
+// Browser checks the public subset of the article contract without Node or schema I/O.
+function checkDeepArticle(a,reviewedAt) {
+  deepFields(a,'id category title summary eventAt publishedAt region significance sections claims sources media readingMinutes verificationStatus');
+  deepFields(a.media,'kind');
+  deepDate(a.eventAt);
+  requireDeep(deepId(a.id) && a.category==='deep' && a.verificationStatus==='verified' &&
+    a.media.kind==='none' && [a.title,a.summary,a.region,a.significance].every(filled) &&
+    Number.isSafeInteger(a.readingMinutes) && a.readingMinutes>0 &&
+    nonempty(a.sections) && nonempty(a.sources) && nonempty(a.claims));
+  for(const part of a.sections) {
+    deepFields(part,'heading text');
+    requireDeep(filled(part.heading) && filled(part.text));
+  }
+  const sources=new Set(), urls=new Set(), claims=new Set();
+  for(const s of a.sources) {
+    deepFields(s,'id canonicalUrl publisher title publishedAt retrievedAt type evidenceExcerpt sourceStatus');
+    requireDeep(deepId(s.id) && !sources.has(s.id) && s.sourceStatus==='checked' &&
+      ['primary','secondary'].includes(s.type) && [s.publisher,s.title,s.evidenceExcerpt].every(filled) &&
+      typeof s.canonicalUrl==='string' && /^https:\/\/[^\s\\]+$/.test(s.canonicalUrl));
+    const url=articleLink(s.canonicalUrl,false);
+    deepTime(s.retrievedAt,Date.parse(reviewedAt));
+    deepDate(s.publishedAt);
+    requireDeep(!urls.has(url) && s.publishedAt<=s.retrievedAt);
+    urls.add(url);
+    sources.add(s.id);
+  }
+  for(const c of a.claims) {
+    deepFields(c,'id text sourceIds kind verification');
+    requireDeep(deepId(c.id) && !claims.has(c.id) && filled(c.text) &&
+      ['fact','analysis','uncertain'].includes(c.kind) && c.verification==='verified' &&
+      nonempty(c.sourceIds) && new Set(c.sourceIds).size===c.sourceIds.length &&
+      c.sourceIds.every(id=>sources.has(id)));
+    claims.add(c.id);
+  }
+}
+export function checkDeepDay(day,now) {
+  deepFields(day,'schemaVersion date revision reviewedAt releasedAt article');
+  const {date,article:a,revision,reviewedAt,releasedAt}=day;
+  const release=deepTime(releasedAt,now);
+  deepTime(reviewedAt,now);
+  requireDeep(day.schemaVersion===1 && Number.isSafeInteger(revision) && revision>=1 &&
+    reviewedAt<=releasedAt && (revision===1 ? release===date : release>=date) &&
+    deepTime(a.publishedAt,now)===calendar(date) && a.publishedAt<=releasedAt);
+  checkDeepArticle(a,reviewedAt);
+}
+export async function loadDeep({date,fetcher=globalThis.fetch,now=Date.now()}={}) {
+  let days=[];
+  try {
+    const today=beijing(now);
+    const requested=calendar(date??today);
+    requireDeep(requested<=today);
+    const res=await fetcher('./data/deep-v1/index.json');
+    if(res.status===404) return {status:'not-updated',days,day:null};
+    requireDeep(res.ok);
+    const index=await res.json();
+    const ids=new Set();
+    deepFields(index,'schemaVersion entries chain days');
+    requireDeep(index.schemaVersion===1 && nonempty(index.days) && digestHex(index.chain) &&
+      Number.isSafeInteger(index.entries) && index.entries>0);
+    let entries=0;
+    let last;
+    for(const row of index.days) {
+      deepFields(row,'date revision articleId publishedAt releasedAt path sha256');
+      const release=deepTime(row.releasedAt,now);
+      requireDeep(deepTime(row.publishedAt,now)===row.date && row.publishedAt<=row.releasedAt &&
+        (row.revision===1 ? release===row.date : release>=row.date) &&
+        calendar(row.date)<=today && (!last || row.date<last) &&
+        row.path==='./data/deep-v1/'+row.date+'.json' && digestHex(row.sha256) &&
+        deepId(row.articleId) && !ids.has(row.articleId) &&
+        Number.isSafeInteger(row.revision) && row.revision>0);
+      entries+=row.revision;
+      ids.add(row.articleId);
+      last=row.date;
+    }
+    // Each date starts at revision 1 and advances once per ledger entry.
+    requireDeep(entries===index.entries);
+    days=index.days;
+    const row=days.find(d=>d.date===requested);
+    if(!row) return {status:'not-updated',days,day:null};
+    const response=await fetcher(row.path);
+    requireDeep(response.ok);
+    const bytes=await response.arrayBuffer();
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    requireDeep(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')===row.sha256);
+    const day=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes));
+    checkDeepDay(day,now);
+    requireDeep(day.date===requested && day.revision===row.revision && day.article.id===row.articleId &&
+      day.article.publishedAt===row.publishedAt && day.releasedAt===row.releasedAt);
+    return {status:requested===today?'today':'history',days,day};
+  } catch { return {status:'failed',days,day:null}; }
+}

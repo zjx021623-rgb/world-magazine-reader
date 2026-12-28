@@ -1372,7 +1372,7 @@ button {
   background: var(--bg-surface);
   border: 0.5px solid var(--separator);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 2px;
 }
 
@@ -2617,4 +2617,312 @@ button {
 :root[data-density="compact"] .is-editorial-lead .row-title {
   font-size: calc(20px * var(--fs-scale));
 }
+
+/* ── P13-13 v0.9.0: Standalone Deep Reading Lead Card, Progress & Archive ── */
+.deep-lead-section {
+  margin-bottom: 16px;
+}
+
+.deep-lead-card {
+  padding: 18px 16px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator);
+  border-top: 3px solid var(--tint);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deep-lead-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  font-size: calc(12px * var(--fs-scale));
+  font-weight: 650;
+  color: var(--tint);
+  letter-spacing: 0.02em;
+}
+
+.deep-lead-meta {
+  font-size: calc(12px * var(--fs-scale));
+  font-weight: 500;
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.deep-lead-title {
+  margin: 0;
+  font-size: calc(22px * var(--fs-scale));
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  color: var(--label-1);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.deep-lead-summary {
+  margin: 0;
+  font-size: calc(14.5px * var(--fs-scale));
+  line-height: 1.56;
+  color: var(--label-2);
+}
+
+.deep-lead-status-note {
+  margin: 0;
+  font-size: calc(14px * var(--fs-scale));
+  line-height: 1.55;
+  color: var(--label-2);
+}
+
+.deep-lead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.deep-lead-actions .primary-btn,
+.deep-lead-actions .secondary-btn {
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.deep-lead-card.is-empty {
+  border-top-color: var(--separator);
+}
+
+.deep-lead-card.is-failed {
+  border-top-color: #c93b2b;
+}
+
+.deep-progress-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator);
+  margin-bottom: 16px;
+}
+
+.deep-theme-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.deep-theme-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--separator);
+  background: var(--bg-surface);
+  color: var(--label-2);
+  font: inherit;
+  font-size: calc(13px * var(--fs-scale));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deep-theme-chip.is-active {
+  background: var(--tint-soft);
+  color: var(--tint);
+  border-color: var(--tint);
+}
+
+.deep-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.deep-detail-actions .primary-btn,
+.deep-detail-actions .secondary-btn {
+  min-height: 44px;
+}
+
+:root[data-density="compact"] .deep-lead-card {
+  padding: 14px;
+}
+
+:root[data-density="compact"] .deep-lead-title {
+  font-size: calc(19.5px * var(--fs-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deep-lead-card,
+  .deep-theme-chip,
+  .deep-lead-actions .primary-btn,
+  .deep-lead-actions .secondary-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ── P13-16 v0.9.0: Non-overlapping Bottom Tabbar, Solid Topbar & Trust Semantics ── */
+.app-root.has-tabbar {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-root.has-tabbar .topbar,
+.app-root.has-tabbar .status-strip,
+.app-root.has-tabbar .tabbar {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: var(--max-w);
+  margin-inline: auto;
+}
+
+.app-root.has-tabbar .topbar {
+  background: var(--glass-opaque);
+  border-bottom: 0.5px solid var(--glass-border);
+}
+
+.app-root.has-tabbar .tabbar {
+  background: var(--glass-opaque);
+  border-top: 0.5px solid var(--glass-border);
+}
+
+.app-root.has-tabbar .main-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding-bottom: 24px;
+  scroll-padding-bottom: 16px;
+}
+
+.uncertainty-notice {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--tint-soft);
+  border-bottom: 0.5px solid var(--separator);
+  color: var(--label-1);
+  font-size: calc(13.5px * var(--fs-scale));
+  line-height: 1.5;
+}
+
+.manual-read-hint {
+  margin: 6px 0 0;
+  font-size: calc(12px * var(--fs-scale));
+  color: var(--label-3);
+  line-height: 1.4;
+}
+
+.archives-current-section {
+  margin-bottom: 14px;
+}
+
+/* ── P13-17 v0.9.0: Local Full-History Search & Honest Related Reading ── */
+.history-search-section {
+  margin-bottom: 16px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator);
+}
+
+.history-search-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-search-input,
+.history-search-date {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--separator);
+  background: var(--bg-canvas);
+  color: var(--label-1);
+  font: inherit;
+  font-size: calc(15px * var(--fs-scale));
+}
+
+.history-search-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.history-search-date {
+  flex: 0 1 160px;
+  min-width: 132px;
+}
+
+.history-search-input:focus-visible,
+.history-search-date:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 1px;
+}
+
+.history-search-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.history-search-status {
+  margin: 8px 0 0;
+  font-size: calc(12.5px * var(--fs-scale));
+  color: var(--label-3);
+  line-height: 1.45;
+}
+
+.history-search-results {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.search-kind-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-right: 6px;
+  border-radius: 6px;
+  background: var(--tint-soft);
+  color: var(--tint);
+  font-size: calc(11px * var(--fs-scale));
+  font-weight: 700;
+}
+
+.related-reading-section {
+  margin-top: 22px;
+}
+
+.related-basis {
+  display: block;
+  margin-top: 4px;
+  font-size: calc(12px * var(--fs-scale));
+  color: var(--tint);
+  line-height: 1.4;
+}
+
+.deep-search-clear-btn {
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+
+
 
