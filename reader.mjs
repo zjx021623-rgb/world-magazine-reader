@@ -117,7 +117,8 @@ const state = {
   suppressArticleScrollCapture: false,
   hasUserScrolledArticle: false,
   readingMode: 'ten-min', // 'ten-min' | 'explore' (ephemeral UI projection, never alters prefs/progress)
-  articleOrigin: null, // { tab, hash, scrollY, archiveFilterCategory }
+  articleOrigin: null, // { tab, hash, scrollY, archiveFilterCategory, pushedByApp }
+  articleSequence: null, // [{ issue, path, articleId, title }]
   pendingArticleScrollIntent: null, // { issueId, articleId, forceTop }
   archiveRouteLookup: new Map(), // issueId -> { state: 'loading'|'ready'|'not-found'|'error', promise? }
   readingCore: null, // loaded dynamically from ./reading-core.mjs
@@ -144,6 +145,7 @@ const dom = {
   tabButtons: Array.from(document.querySelectorAll('.tab-btn')),
   savedBadge: document.getElementById('saved-badge'),
   announcer: document.getElementById('live-announcer'),
+  appRoot: typeof document.querySelector === 'function' ? document.querySelector('.app-root') : null,
 };
 
 /* ── Safe DOM helpers (NO innerHTML) ── */
@@ -1154,6 +1156,27 @@ function computeRegularProgress(issue) {
   return { read, total: regularIds.size, deepRead, deepTotal: deepIds.size };
 }
 
+function getHighlightArticles(issue) {
+  if (!issue || !Array.isArray(issue.articles)) return [];
+  const seen = new Set();
+  const nonDeep = [];
+  for (const art of issue.articles) {
+    if (!art || typeof art.id !== 'string' || !art.id || art.category === 'deep' || seen.has(art.id)) continue;
+    seen.add(art.id);
+    nonDeep.push(art);
+  }
+  return nonDeep.slice(0, 3);
+}
+
+function computeHighlightProgress(issue) {
+  const items = getHighlightArticles(issue);
+  let read = 0;
+  for (const art of items) {
+    if (isRead(issue, art.id)) read += 1;
+  }
+  return { read, total: items.length, items };
+}
+
 function getResumeCandidate(issue, issuePath) {
   if (!issue || articleScope(issuePath) !== 'current' || !Array.isArray(issue.articles)) return null;
   const rev = Number.isInteger(issue.revision) ? issue.revision : 'unknown';
@@ -1614,6 +1637,55 @@ function categoryLabel(cat) {
   return CATEGORY_MAP.get(cat) || '未分类';
 }
 
+function clearAnnouncement() {
+  if (dom.announcer) dom.announcer.textContent = '';
+}
+
+function claimKindLabel(kind) {
+  if (kind === 'fact') return '已发生事实';
+  if (kind === 'analysis') return '编辑分析';
+  if (kind === 'estimate') return '已报道估算';
+  if (kind === 'uncertain') return '尚不确定';
+  return kind || '';
+}
+
+function verificationLabel(status) {
+  if (status === 'verified') return '已核验';
+  if (status === 'pending') return '待核验';
+  if (status === 'unverified') return '未核验';
+  if (status === 'disputed') return '存在争议';
+  if (status === 'synthetic') return '模拟样刊';
+  return status || '';
+}
+
+function sourceTypeLabel(type) {
+  if (type === 'primary') return '一手来源';
+  if (type === 'secondary') return '二手来源';
+  if (type === 'official') return '官方来源';
+  if (type === 'media') return '媒体报道';
+  if (type === 'academic') return '研究文献';
+  if (type === 'synthetic') return '模拟来源';
+  return type || '';
+}
+
+function isSameIssueAsCurrent(issue) {
+  return Boolean(
+    issue &&
+    state.currentIssue &&
+    issue.id === state.currentIssue.id &&
+    issue.date === state.currentIssue.date &&
+    issue.revision === state.currentIssue.revision
+  );
+}
+
+function sourceStatusLabel(status) {
+  if (status === 'checked') return '已核查';
+  if (status === 'pending') return '待核查';
+  if (status === 'unchecked') return '未核查';
+  if (status === 'synthetic') return '模拟来源';
+  return status || '';
+}
+
 function readKey(issue, articleId) {
   return `${issue ? issue.id : 'issue'}:${articleId}`;
 }
@@ -2032,7 +2104,7 @@ function updateDocumentTitle() {
     const cat = categoryForTab(state.route.tab);
     if (cat) {
       title = `世界杂志 · ${cat.label}`;
-    } else if (state.activeIssuePath !== CURRENT_DATA_PATH && state.activeIssue?.date) {
+    } else if (state.activeIssuePath !== CURRENT_DATA_PATH && state.activeIssue?.date && !isSameIssueAsCurrent(state.activeIssue)) {
       title = `世界杂志 · 往期 ${state.activeIssue.date}`;
     } else {
       title = '世界杂志 · 今日';
@@ -2050,8 +2122,19 @@ function updateChrome() {
   const category = categoryForTab(state.route.tab);
   dom.topbarBack.hidden = !isDetail && !category;
   dom.tabbar.hidden = isDetail;
+  if (dom.appRoot && dom.appRoot.classList) {
+    dom.appRoot.classList.toggle('is-detail-view', isDetail);
+    dom.appRoot.classList.toggle('has-tabbar', !isDetail);
+  }
 
-  const isViewingArchive = !isBackground && !isBook && state.activeIssuePath !== CURRENT_DATA_PATH && Boolean(state.activeIssue);
+  const isNonIssueTab = state.route.view === 'tab' && (state.route.tab === 'books' || state.route.tab === 'saved');
+  const isViewingArchive =
+    !isBackground &&
+    !isBook &&
+    !isNonIssueTab &&
+    Boolean(state.activeIssue) &&
+    state.activeIssuePath !== CURRENT_DATA_PATH &&
+    !isSameIssueAsCurrent(state.activeIssue);
   dom.archiveStrip.hidden = !isViewingArchive;
   if (isViewingArchive) {
     dom.archiveStripText.textContent = `往期 · ${formatDateLabel(state.activeIssue.date)}`;
@@ -2166,6 +2249,8 @@ function navigateToTab(tab) {
   state.hasUserScrolledArticle = false;
   state.activeArticlePosKey = '';
   state.lastObservedArticleScrollY = null;
+  state.articleSequence = null;
+  clearAnnouncement();
   state.lastTab = tab;
   state.route = { view: 'tab', tab, issueId: null, articleId: null };
   const targetHash = `#${tab}`;
@@ -2177,18 +2262,29 @@ function navigateToTab(tab) {
   if (categoryForTab(tab)) dom.main.focus({ preventScroll: true });
 }
 
-function openArticle(issue, articleId, { resume = true, fromArticle = false } = {}) {
+function makeIssueSequence(issue, path, articles) {
+  return (Array.isArray(articles) ? articles : [])
+    .filter((a) => a && typeof a.id === 'string')
+    .map((a) => ({ issue, path, articleId: a.id, title: a.title || '' }));
+}
+
+function openArticle(issue, articleId, { resume = true, fromArticle = false, sequence = null } = {}) {
   if (!fromArticle) {
     saveCurrentScroll();
+    clearAnnouncement();
     state.articleOrigin = {
       tab: state.lastTab || 'today',
       scrollY: Math.max(0, window.scrollY || 0),
       archiveFilterCategory: state.archiveFilterCategory || 'all',
       pushedByApp: false,
     };
+    state.articleSequence = Array.isArray(sequence) && sequence.length > 0
+      ? sequence.filter((x) => x && x.issue && typeof x.articleId === 'string')
+      : null;
   } else {
     flushPendingArticleScroll();
     clearArticleScrollTimers();
+    clearAnnouncement();
   }
   state.suppressArticleScrollCapture = false;
   state.hasUserScrolledArticle = false;
@@ -2293,7 +2389,9 @@ function goBackFromArticle() {
     state.scrollPositions.set(origin.tab, origin.scrollY || 0);
   }
   state.articleOrigin = null;
+  state.articleSequence = null;
   state.pendingArticleScrollIntent = null;
+  clearAnnouncement();
 
   if (
     origin &&
@@ -2348,9 +2446,11 @@ async function loadIssueByPath(path, { setAsCurrent = false } = {}) {
     // Never promote normalized defaults or an arbitrary status field from source JSON.
     if (raw.schemaVersion === 1 && raw.id === issue.id && raw.revision === issue.revision &&
         await verifyPrivateTrial(issue, rawBytes)) verifiedPrivateTrials.add(issue);
-    state.issueCache.set(issue.id, { issue, path });
+    const matchesCurrent = !setAsCurrent && path !== CURRENT_DATA_PATH && isSameIssueAsCurrent(issue);
+    const resolvedPath = matchesCurrent ? CURRENT_DATA_PATH : path;
+    state.issueCache.set(issue.id, { issue, path: resolvedPath });
     state.activeIssue = issue;
-    state.activeIssuePath = path;
+    state.activeIssuePath = resolvedPath;
     if (setAsCurrent || path === CURRENT_DATA_PATH) {
       state.currentIssue = issue;
     }
@@ -2538,16 +2638,23 @@ function buildFooter(issue) {
 
 function buildTodayProgressCard(issue, isArchive) {
   const { read, total, deepRead, deepTotal } = computeRegularProgress(issue);
+  const hl = computeHighlightProgress(issue);
   const label = isArchive ? '往期常规已读' : '今日已读';
   const countText = total > 0 ? `${read} / ${total}` : '0 / 0';
   const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((read / total) * 100))) : 0;
   const ariaLabel = total > 0
     ? `${label} ${read} / ${total} 篇常规文章`
     : `${isArchive ? '往期' : '今日'}暂无常规文章`;
-  const deepNote = deepTotal > 0
-    ? `深读可选（${deepRead > 0 ? '已读' : '未读'}），不计入常规进度`
-    : '';
-  const emptyNote = total === 0 ? '暂无常规文章' : '';
+  const noteParts = [];
+  if (total === 0) {
+    noteParts.push('暂无常规文章');
+  } else if (hl.total > 0 && hl.total < total) {
+    noteParts.push(`精选 ${hl.read} / ${hl.total} · 本期常规共 ${total} 篇`);
+  }
+  if (deepTotal > 0) {
+    noteParts.push(`深读可选（${deepRead > 0 ? '已读' : '未读'}），不计入常规进度`);
+  }
+  const noteText = noteParts.join(' · ');
 
   const fillEl = el('span', { className: 'reading-progress-fill' });
   if (fillEl.style) fillEl.style.width = `${pct}%`;
@@ -2570,9 +2677,80 @@ function buildTodayProgressCard(issue, isArchive) {
           'aria-valuenow': String(read),
         }, [fillEl])
       : null,
-    deepNote || emptyNote
-      ? el('p', { className: 'reading-progress-note', textContent: emptyNote || deepNote })
+    noteText
+      ? el('p', { className: 'reading-progress-note', textContent: noteText })
       : null,
+  ]);
+}
+
+function buildDailyReviewCard(issue, projection, isArchive) {
+  if (isArchive) return null;
+  const hl = computeHighlightProgress(issue);
+  if (hl.total === 0 || hl.read < hl.total) return null;
+
+  const cog = projection && projection.cognition && projection.cognition.question && projection.cognition.answer
+    ? projection.cognition
+    : null;
+
+  return el('section', {
+    className: 'group-section daily-review-section',
+    'aria-label': '今日阅读回顾',
+  }, [
+    el('div', { className: 'daily-review-card' }, [
+      el('div', { className: 'daily-review-head' }, [
+        el('h2', { className: 'daily-review-title', textContent: '今日精选已读完' }),
+        el('span', { className: 'daily-review-count', textContent: `${hl.read} / ${hl.total} 篇` }),
+      ]),
+      el('ul', { className: 'daily-review-list' }, hl.items.map((art) => {
+        const takeaway = art.significance || art.summary || '';
+        return el('li', { className: 'daily-review-item' }, [
+          el('p', { className: 'daily-review-item-title', textContent: art.title }),
+          takeaway ? el('p', { className: 'daily-review-item-text', textContent: takeaway }) : null,
+          el('div', { className: 'daily-review-item-actions' }, [
+            el('button', {
+              type: 'button',
+              className: 'daily-review-undo-btn',
+              'aria-label': `取消已读：${art.title}`,
+              textContent: '取消已读',
+              onClick: () => {
+                toggleRead(issue, art);
+                render(false);
+              },
+            }),
+          ]),
+        ]);
+      })),
+      cog
+        ? el('div', { className: 'daily-review-cognition' }, [
+            el('span', { className: 'daily-review-cognition-label', textContent: '今日认知回顾' }),
+            el('p', { className: 'daily-review-cognition-q', textContent: cog.question }),
+            el('p', { className: 'daily-review-cognition-a', textContent: cog.answer.text }),
+          ])
+        : null,
+      el('div', { className: 'daily-review-actions' }, [
+        el('button', {
+          type: 'button',
+          className: 'secondary-btn',
+          textContent: '今日书荐',
+          onClick: () => navigateToTab('books'),
+        }),
+        el('button', {
+          type: 'button',
+          className: 'secondary-btn',
+          textContent: state.readingMode === 'explore' ? '浏览栏目' : '自由探索',
+          onClick: () => {
+            if (state.readingMode !== 'explore') {
+              state.readingMode = 'explore';
+              announce('已切换至探索模式');
+              render(false);
+            } else {
+              const target = document.getElementById('category-directory-heading');
+              if (target && typeof target.scrollIntoView === 'function') target.scrollIntoView({ behavior: 'smooth' });
+            }
+          },
+        }),
+      ]),
+    ]),
   ]);
 }
 
@@ -2695,7 +2873,10 @@ function buildCognitionCard(issue, projection) {
           type: 'button',
           className: 'secondary-btn cognition-origin-btn',
           textContent: '查看原文',
-          onClick: () => openArticle(issue, cog.answer.articleId, { resume: false }),
+          onClick: () => openArticle(issue, cog.answer.articleId, {
+            resume: false,
+            sequence: makeIssueSequence(issue, CURRENT_DATA_PATH, issue.articles.filter((a) => a.id === cog.answer.articleId)),
+          }),
         }),
       ]),
     ]),
@@ -2744,7 +2925,7 @@ function buildRowSignificance(article) {
 }
 
 function renderTodayView(issue) {
-  const isArchive = state.activeIssuePath !== CURRENT_DATA_PATH;
+  const isArchive = state.activeIssuePath !== CURRENT_DATA_PATH && !isSameIssueAsCurrent(issue);
   const projection = !isArchive ? getReadingProjection(issue) : null;
   const eyebrowParts = [formatDateLabel(issue.date)];
   const totalRt = formatReadingTime(issue.readingMinutes);
@@ -2849,7 +3030,10 @@ function renderTodayView(issue) {
                 {
                   type: 'button',
                   className: `row-button is-top-align${read ? ' is-read' : ''}`,
-                  onClick: () => openArticle(issue, art.id, { resume: false }),
+                  onClick: () => openArticle(issue, art.id, {
+                    resume: false,
+                    sequence: makeIssueSequence(issue, state.activeIssuePath, highlights),
+                  }),
                 },
                 [
                   el('span', { className: 'row-index', textContent: String(idx + 1).padStart(2, '0') }),
@@ -2874,6 +3058,10 @@ function renderTodayView(issue) {
     );
   }
 
+  // 1.2 每日阅读回顾（仅在今日精选集合全部已读时显示，独立于总阅读数）
+  const reviewCard = buildDailyReviewCard(issue, projection, isArchive);
+  if (reviewCard) nodes.push(reviewCard);
+
   // 1.5 探索模式展开其余常规新闻（共用同一已验证事实数据，不重复前三篇）
   if (!isArchive && state.readingMode === 'explore' && extraNews.length > 0) {
     nodes.push(
@@ -2896,7 +3084,10 @@ function renderTodayView(issue) {
                 {
                   type: 'button',
                   className: `row-button is-top-align${read ? ' is-read' : ''}`,
-                  onClick: () => openArticle(issue, art.id, { resume: false }),
+                  onClick: () => openArticle(issue, art.id, {
+                    resume: false,
+                    sequence: makeIssueSequence(issue, state.activeIssuePath, extraNews),
+                  }),
                 },
                 [
                   el('span', { className: 'row-main' }, [
@@ -2952,7 +3143,10 @@ function renderTodayView(issue) {
             {
               type: 'button',
               className: 'deep-entry-btn',
-              onClick: () => openArticle(issue, deep.id, { resume: false }),
+              onClick: () => openArticle(issue, deep.id, {
+                resume: false,
+                sequence: makeIssueSequence(issue, state.activeIssuePath, [deep]),
+              }),
             },
             [
               el('span', { className: 'row-main' }, [
@@ -3077,7 +3271,7 @@ function renderCategoryDirectory(issue, currentKey) {
         const isHidden = !currentKey && hiddenSet.has(key);
         return el('button', {
           type: 'button',
-          className: `category-card${isHidden ? ' is-hidden-cat' : ''}`,
+          className: `category-card${isHidden ? ' is-hidden-cat' : ''}${count === 0 ? ' is-empty-cat' : ''}`,
           onClick: () => navigateToTab(`category/${key}`),
         }, [
           el('span', { className: 'row-main' }, [
@@ -3124,7 +3318,31 @@ function renderCategoryView(issue, category) {
     : [];
 
   if (articles.length === 0) {
-    nodes.push(buildStateCard('本期暂无更新', background.length ? '以下为已审背景阅读，不是今日更新。' : '可以先浏览其他栏目。'));
+    const hiddenSet = new Set(normalizeHiddenCategories(state.prefs.hiddenCategories));
+    const suggested = getOrderedCategories()
+      .filter((c) => c.key !== category.key && !hiddenSet.has(c.key))
+      .map((c) => ({
+        cat: c,
+        count: issue.articles.filter((a) => a.category === c.key).length,
+      }))
+      .filter((x) => x.count > 0);
+    const actions = suggested.length > 0
+      ? suggested.map(({ cat, count }) => el('button', {
+          type: 'button',
+          className: 'empty-cat-link',
+          textContent: `${cat.label}（${count} 篇）`,
+          onClick: () => navigateToTab(`category/${cat.key}`),
+        }))
+      : [el('button', {
+          type: 'button',
+          className: 'empty-cat-link',
+          textContent: '浏览往期',
+          onClick: () => navigateToTab('archives'),
+        })];
+    const emptySub = suggested.length > 0
+      ? (background.length ? '以下为已审背景阅读，不是今日更新。也可以先看本期有更新的栏目：' : '你可以先浏览本期有更新的栏目：')
+      : (background.length ? '以下为已审背景阅读，不是今日更新。也可以前往往期查看历史内容。' : '当前无其他有更新的栏目，可前往往期查看历史内容。');
+    nodes.push(buildStateCard('本期暂无更新', emptySub, actions));
     if (background.length) nodes.push(renderBackgroundGroup(background));
   } else {
     nodes.push(el('section', { className: 'group-section', 'aria-label': category.label }, [
@@ -3136,7 +3354,10 @@ function renderCategoryView(issue, category) {
           el('button', {
             type: 'button',
             className: `row-button is-top-align${read ? ' is-read' : ''}`,
-            onClick: () => openArticle(issue, article.id, { resume: false }),
+            onClick: () => openArticle(issue, article.id, {
+              resume: false,
+              sequence: makeIssueSequence(issue, state.activeIssuePath, articles),
+            }),
           }, [
             el('span', { className: 'row-main' }, [
               el('span', { className: 'row-title', textContent: article.title }),
@@ -3316,8 +3537,9 @@ function renderArchivesView() {
           ]),
           el('div', { className: 'inset-group' }, matched.map(({ issue, path, article }) => {
             const read = isRead(issue, article.id);
+            const isCurrentIssue = isSameIssueAsCurrent(issue);
             const meta = [
-              `往期 · ${formatDateLabel(issue.date)}`,
+              `${isCurrentIssue ? '本期' : '往期'} · ${formatDateLabel(issue.date)}`,
               issue.revision !== undefined ? `r${issue.revision}` : '',
               formatReadingTime(article.readingMinutes),
               read ? '已读' : '',
@@ -3329,7 +3551,15 @@ function renderArchivesView() {
                 onClick: () => {
                   state.activeIssue = issue;
                   state.activeIssuePath = path;
-                  openArticle(issue, article.id, { resume: false });
+                  openArticle(issue, article.id, {
+                    resume: false,
+                    sequence: matched.map((m) => ({
+                      issue: m.issue,
+                      path: m.path,
+                      articleId: m.article.id,
+                      title: m.article.title || '',
+                    })),
+                  });
                 },
               }, [
                 el('span', { className: 'row-main' }, [
@@ -3356,7 +3586,8 @@ function renderArchivesView() {
         'div',
         { className: 'inset-group' },
         sortedArchives.map((entry) => {
-          const isActive = state.activeIssuePath === entry.path;
+          const isCurrentEntry = isSameIssueAsCurrent(entry);
+          const isActive = state.activeIssuePath === entry.path || (isCurrentEntry && state.activeIssuePath === CURRENT_DATA_PATH);
           const statusLabel =
             entry.status === 'synthetic'
               ? '模拟样刊'
@@ -3364,6 +3595,7 @@ function renderArchivesView() {
                 ? (hasVerifiedTrialForEntry(entry.id, entry.revision, entry.path) ? PRIVATE_TRIAL_LABEL : '真实候选 · 待审')
                 : '';
           const meta = [
+            isCurrentEntry ? '本期' : '',
             entry.id || '',
             entry.revision !== undefined ? `r${entry.revision}` : '',
             formatReadingTime(entry.readingMinutes),
@@ -3378,6 +3610,10 @@ function renderArchivesView() {
                 type: 'button',
                 className: 'row-button',
                 onClick: async () => {
+                  if (isCurrentEntry) {
+                    await returnToToday();
+                    return;
+                  }
                   const ok = await loadIssueByPath(entry.path);
                   if (ok) navigateToTab('today');
                 },
@@ -3475,10 +3711,16 @@ function bookPointKindLabel(kind) {
   return ['编辑推论', 'is-editorial'];
 }
 
+function formatRecommendedEditionYear(year) {
+  return Number.isInteger(year) && year > 0
+    ? `所荐英文版出版：${year}年`
+    : '所荐英文版出版：年份未标注';
+}
+
 function renderBookRow(book) {
   const wanted = isWantRead(book.editionId);
   const { primary, secondary, zhBadge } = getBookDisplayTitles(book);
-  const meta = [book.author, `${book.year} 年`, book.difficulty, `适合：${book.audience}`]
+  const meta = [book.author, formatRecommendedEditionYear(book.year), book.difficulty, `适合：${book.audience}`]
     .filter(Boolean).join(' · ');
   return el('div', { className: 'list-row' }, [
     el('button', {
@@ -3548,8 +3790,8 @@ function renderBooksV2DaySection(entry, today) {
   }
 
   const day = cached.day;
-  const releasedText = formatLabeledTime('发布', day.releasedAt);
-  const reviewedText = formatLabeledTime('审阅', day.reviewedAt);
+  const releasedText = formatLabeledTime('书单收录', day.releasedAt);
+  const reviewedText = formatLabeledTime('编辑审阅', day.reviewedAt);
 
   return el('section', { className: 'group-section', 'aria-label': dateHeading }, [
     el('div', { className: 'group-header' }, [
@@ -3739,15 +3981,15 @@ function renderBookDetailView() {
     b.author,
     b.translator ? `译者：${b.translator}` : '',
     b.publisher,
-    `${b.year} 年`,
+    formatRecommendedEditionYear(b.year),
     b.isbn ? `ISBN ${b.isbn}` : '',
   ].filter(Boolean).join(' · ');
   const issueLabel = entry.date
-    ? `${formatDateLabel(entry.date)} · r${entry.revision}`
+    ? `书单日期：${formatDateLabel(entry.date)} · r${entry.revision}`
     : `${formatDateLabel(entry.weekStart)} 周 · r${entry.revision}`;
   const timeMeta = [
-    entry.releasedAt ? formatLabeledTime('发布', entry.releasedAt) : '',
-    formatLabeledTime('审阅', entry.reviewedAt),
+    entry.releasedAt ? formatLabeledTime('书单收录', entry.releasedAt) : '',
+    formatLabeledTime('编辑审阅', entry.reviewedAt),
     `难度：${b.difficulty}`,
   ].filter(Boolean).join(' · ');
 
@@ -3777,6 +4019,7 @@ function renderBookDetailView() {
           render(false);
         },
       }),
+      el('span', { className: 'book-local-note', textContent: '收藏仅保存在本地' }),
       isValidBookUrl(b.editionUrl)
         ? el('a', {
             className: 'secondary-btn',
@@ -4172,7 +4415,9 @@ function renderSavedView() {
                 type: 'button',
                 className: `pref-vis-btn${isHidden ? ' is-hidden' : ''}`,
                 'aria-pressed': String(!isHidden),
-                'aria-label': isHidden ? `在今日显示${cat.label}` : `在今日隐藏${cat.label}`,
+                'aria-label': isHidden
+                  ? `当前已隐藏，点击在今日显示${cat.label}`
+                  : `当前显示中，点击在今日隐藏${cat.label}`,
                 textContent: isHidden ? '显示' : '隐藏',
                 onClick: () => {
                   toggleCategoryHiddenPref(cat.key);
@@ -4203,6 +4448,7 @@ function renderSavedView() {
     ])
   );
 
+  nodes.push(el('p', { className: 'pref-reset-note', textContent: 'World Magazine · v0.8.0' }));
   return nodes;
 }
 
@@ -4222,8 +4468,25 @@ function renderArticleView(issue, articleId) {
   }
 
   const art = issue.articles[index];
-  const prev = index > 0 ? issue.articles[index - 1] : null;
-  const next = index < issue.articles.length - 1 ? issue.articles[index + 1] : null;
+  let prev = null;
+  let next = null;
+  if (Array.isArray(state.articleSequence) && state.articleSequence.length > 0) {
+    const seqIdx = state.articleSequence.findIndex(
+      (item) => item && item.issue && item.issue.id === issue.id && item.articleId === articleId
+    );
+    if (seqIdx >= 0) {
+      prev = seqIdx > 0 ? state.articleSequence[seqIdx - 1] : null;
+      next = seqIdx < state.articleSequence.length - 1 ? state.articleSequence[seqIdx + 1] : null;
+    } else {
+      prev = null;
+      next = null;
+    }
+  } else {
+    const prevArt = index > 0 ? issue.articles[index - 1] : null;
+    const nextArt = index < issue.articles.length - 1 ? issue.articles[index + 1] : null;
+    prev = prevArt ? { issue, path: state.activeIssuePath, articleId: prevArt.id, title: prevArt.title } : null;
+    next = nextArt ? { issue, path: state.activeIssuePath, articleId: nextArt.id, title: nextArt.title } : null;
+  }
   return renderArticleDetails(art,{issue,prev,next});
 }
 
@@ -4342,15 +4605,15 @@ function renderArticleDetails(art,{issue=null,background=null,prev=null,next=nul
       claimRows.push(
         el('div', { className: 'list-row evidence-row' }, [
           el('p', { className: 'evidence-meta', textContent: '整体核验状态' }),
-          el('p', { className: 'evidence-text', textContent: art.verificationStatus }),
+          el('p', { className: 'evidence-text', textContent: verificationLabel(art.verificationStatus) }),
         ])
       );
     }
     for (const c of claims) {
       const meta = [
         c.id || '',
-        c.kind ? `类型：${c.kind}` : '',
-        c.verification ? `状态：${c.verification}` : '',
+        c.kind ? `内容性质：${claimKindLabel(c.kind)}` : '',
+        c.verification ? `核验状态：${verificationLabel(c.verification)}` : '',
       ]
         .filter(Boolean)
         .join(' · ');
@@ -4389,8 +4652,8 @@ function renderArticleDetails(art,{issue=null,background=null,prev=null,next=nul
           const meta = [
             src.id || '',
             src.publisher || '',
-            src.type || '',
-            src.sourceStatus || '',
+            sourceTypeLabel(src.type),
+            src.sourceStatus ? `来源状态：${sourceStatusLabel(src.sourceStatus)}` : '',
             formatLabeledTime('发布', src.publishedAt),
             formatLabeledTime('获取', src.retrievedAt),
           ]
@@ -4499,7 +4762,16 @@ function renderArticleDetails(art,{issue=null,background=null,prev=null,next=nul
           type: 'button',
           className: 'pager-card',
           disabled: !prev,
-          onClick: () => prev && openArticle(issue, prev.id, { resume: false, fromArticle: true }),
+          'aria-disabled': String(!prev),
+          onClick: () => {
+            if (!prev) return;
+            const targetIssue = prev.issue || issue;
+            const targetPath = prev.path || state.activeIssuePath;
+            const targetId = prev.articleId || prev.id;
+            state.activeIssue = targetIssue;
+            state.activeIssuePath = targetPath;
+            openArticle(targetIssue, targetId, { resume: false, fromArticle: true });
+          },
         },
         [
           el('small', { textContent: '← 上一篇' }),
@@ -4512,7 +4784,16 @@ function renderArticleDetails(art,{issue=null,background=null,prev=null,next=nul
           type: 'button',
           className: 'pager-card is-next',
           disabled: !next,
-          onClick: () => next && openArticle(issue, next.id, { resume: false, fromArticle: true }),
+          'aria-disabled': String(!next),
+          onClick: () => {
+            if (!next) return;
+            const targetIssue = next.issue || issue;
+            const targetPath = next.path || state.activeIssuePath;
+            const targetId = next.articleId || next.id;
+            state.activeIssue = targetIssue;
+            state.activeIssuePath = targetPath;
+            openArticle(targetIssue, targetId, { resume: false, fromArticle: true });
+          },
         },
         [
           el('small', { textContent: '下一篇 →' }),
@@ -4724,7 +5005,11 @@ function initEvents() {
       state.activeArticlePosKey = '';
       state.lastObservedArticleScrollY = null;
       state.pendingArticleScrollIntent = null;
-      if (previous.view === 'article') state.articleOrigin = null;
+      if (previous.view === 'article') {
+        state.articleOrigin = null;
+        state.articleSequence = null;
+      }
+      clearAnnouncement();
       if (previous.view === 'background') state.backgroundOrigin = null;
       if (previous.view === 'book') state.bookOrigin = null;
       state.lastTab = parsed.tab;

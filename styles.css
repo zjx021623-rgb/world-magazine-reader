@@ -34,6 +34,9 @@
   --fs-scale: 1;
   --tap-min: 44px;
   --topbar-h: 52px;
+  --topbar-offset: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+  --tabbar-h: 60px;
+  --tabbar-offset: calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom, 0px));
   --tabbar-space: 96px;
   --max-w: 680px;
   --radius-lg: 16px;
@@ -190,27 +193,21 @@ button {
   padding-right: env(safe-area-inset-right);
 }
 
-/* ── Sticky Translucent Top Navigation Bar (Glass only on nav layer) ── */
+/* ── Sticky Opaque Reading Top Bar (no text bleed-through) ── */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 40;
-  padding-top: env(safe-area-inset-top);
+  padding-top: env(safe-area-inset-top, 0px);
   background: var(--glass-opaque);
   border-bottom: 0.5px solid transparent;
   transition: border-color var(--dur-fast) var(--ease-ios),
               background-color var(--dur-fast) var(--ease-ios);
 }
 
-@supports (backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px)) {
-  .topbar.is-scrolled {
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
-  }
-}
-
-.topbar.is-scrolled {
+.topbar.is-scrolled,
+.topbar.is-detail {
+  background: var(--glass-opaque);
   border-bottom-color: var(--glass-border);
 }
 
@@ -347,12 +344,33 @@ button {
   background: var(--tint-soft);
 }
 
-/* ── Main View Container ── */
+/* ── Main View Container (state-driven safe-area insets) ── */
 .main-view {
   flex: 1;
-  padding: 6px 16px calc(var(--tabbar-space) + env(safe-area-inset-bottom, 0px) + 24px);
-  scroll-padding-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 12px);
+  padding: 6px 16px calc(var(--tabbar-offset) + 20px);
+  scroll-padding-top: calc(var(--topbar-offset) + 12px);
+  scroll-padding-bottom: calc(var(--tabbar-offset) + 12px);
   outline: none;
+}
+
+.app-root.has-tabbar .main-view {
+  padding-bottom: calc(var(--tabbar-offset) + 20px);
+  scroll-padding-bottom: calc(var(--tabbar-offset) + 12px);
+}
+
+.app-root.is-detail-view .main-view {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+  scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+
+.app-root.has-tabbar :is(section[id], .article-section, .group-section, #settings-section) {
+  scroll-margin-top: calc(var(--topbar-offset) + 14px);
+  scroll-margin-bottom: calc(var(--tabbar-offset) + 12px);
+}
+
+.app-root.is-detail-view :is(section[id], .article-section, .group-section, .pager-grid, .back-to-top-wrap) {
+  scroll-margin-top: calc(var(--topbar-offset) + 14px);
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
 }
 
 .view-enter {
@@ -1331,7 +1349,7 @@ button {
   padding-right: 6px;
 }
 
-/* ── Floating Translucent 3-Tab Bottom Bar (Liquid Glass nav layer) ── */
+/* ── Fixed Opaque Bottom Tab Bar (no text bleed-through around or under nav) ── */
 .tabbar {
   position: fixed;
   left: 50%;
@@ -1339,30 +1357,23 @@ button {
   bottom: 0;
   width: 100%;
   max-width: var(--max-w);
-  padding: 0 22px calc(10px + env(safe-area-inset-bottom));
-  pointer-events: none;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--glass-opaque);
+  border-top: 0.5px solid var(--glass-border);
+  pointer-events: auto;
   z-index: 50;
 }
 
 .tabbar-pill {
   pointer-events: auto;
-  height: 60px;
+  min-height: var(--tabbar-h);
   padding: 4px;
   border-radius: var(--radius-pill);
-  background: var(--glass-opaque);
-  border: 0.5px solid var(--glass-border);
-  box-shadow: var(--shadow-float);
+  background: var(--bg-surface);
+  border: 0.5px solid var(--separator);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2px;
-}
-
-@supports (backdrop-filter: blur(22px)) or (-webkit-backdrop-filter: blur(22px)) {
-  .tabbar-pill {
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: saturate(180%) blur(22px);
-    backdrop-filter: saturate(180%) blur(22px);
-  }
 }
 
 .tab-btn {
@@ -2388,8 +2399,222 @@ button {
   .reading-mode-btn,
   .cognition-summary,
   .cognition-answer,
-  .sources-disclosure-summary {
+  .sources-disclosure-summary,
+  .daily-review-card,
+  .daily-review-undo-btn,
+  .empty-cat-link {
     animation: none !important;
     transition: none !important;
   }
 }
+
+/* ── P13-04 v0.8.0: Magazine Editorial Hierarchy, Empty Categories & Daily Reading Wrap-up ── */
+.row-title,
+.article-title,
+.lead-kicker,
+.is-editorial-lead .row-title,
+.is-editorial-secondary .row-title,
+.daily-review-item-title {
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-wrap: pretty;
+  -webkit-line-clamp: unset;
+}
+
+.magazine-masthead {
+  border-bottom: 2px solid var(--label-1);
+  padding: 12px 2px 16px;
+}
+
+.is-editorial-lead {
+  position: relative;
+}
+
+.is-editorial-lead .row-title {
+  font-size: calc(23px * var(--fs-scale));
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.is-editorial-secondary .row-title {
+  font-size: calc(16px * var(--fs-scale));
+  font-weight: 600;
+  line-height: 1.44;
+}
+
+.category-card.is-empty-cat {
+  opacity: 0.72;
+}
+
+.category-card.is-empty-cat .row-title {
+  color: var(--label-2);
+  font-weight: 550;
+}
+
+.empty-cat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.empty-cat-link {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--separator);
+  background: var(--bg-surface);
+  color: var(--tint);
+  font: inherit;
+  font-size: calc(13.5px * var(--fs-scale));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.empty-cat-link:active {
+  background: var(--bg-pressed);
+}
+
+.daily-review-card {
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator);
+  border-left: 3px solid var(--tint);
+}
+
+.daily-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
+.daily-review-title {
+  margin: 0;
+  font-size: calc(18px * var(--fs-scale));
+  font-weight: 750;
+  line-height: 1.3;
+  color: var(--label-1);
+}
+
+.daily-review-count {
+  font-size: calc(12.5px * var(--fs-scale));
+  font-weight: 600;
+  color: var(--tint);
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.daily-review-item {
+  padding-top: 10px;
+  border-top: 0.5px solid var(--separator);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.daily-review-item-title {
+  margin: 0;
+  font-size: calc(14.5px * var(--fs-scale));
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--label-1);
+}
+
+.daily-review-item-text {
+  margin: 0;
+  font-size: calc(13.5px * var(--fs-scale));
+  line-height: 1.5;
+  color: var(--label-2);
+}
+
+.daily-review-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-review-undo-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--separator);
+  background: transparent;
+  color: var(--label-2);
+  font: inherit;
+  font-size: calc(13px * var(--fs-scale));
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.daily-review-undo-btn:active {
+  background: var(--bg-pressed);
+}
+
+.daily-review-cognition {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-canvas);
+  border: 0.5px solid var(--separator);
+}
+
+.daily-review-cognition-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: calc(11.5px * var(--fs-scale));
+  font-weight: 700;
+  color: var(--tint);
+}
+
+.daily-review-cognition-q {
+  margin: 0 0 4px;
+  font-size: calc(13.5px * var(--fs-scale));
+  font-weight: 600;
+  color: var(--label-1);
+}
+
+.daily-review-cognition-a {
+  margin: 0;
+  font-size: calc(13px * var(--fs-scale));
+  line-height: 1.5;
+  color: var(--label-2);
+}
+
+.daily-review-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.daily-review-actions .secondary-btn {
+  min-height: 44px;
+}
+
+.book-local-note {
+  margin: 0;
+  font-size: calc(12px * var(--fs-scale));
+  color: var(--label-3);
+}
+
+:root[data-density="compact"] .daily-review-card {
+  padding: 12px 14px;
+}
+
+:root[data-density="compact"] .is-editorial-lead .row-title {
+  font-size: calc(20px * var(--fs-scale));
+}
+
