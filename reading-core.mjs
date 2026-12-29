@@ -222,3 +222,50 @@ export async function loadDeep({date,fetcher=globalThis.fetch,now=Date.now()}={}
     return {status:requested===today?'today':'history',days,day};
   } catch { return {status:'failed',days,day:null}; }
 }
+
+// WM100-06. Inputs are already validated, readable records. No clock, fetch,
+// preference or storage access: callers supply the actual Beijing day.
+export const regularColumns=Object.freeze(['world','tech','business','design','science','games']);
+export function originalDateLabel({eventAt:value,originalDatePrecision:precision}) {
+  if(typeof value!=='string' || !/^(?!0000)\d{4}(-(?:0[1-9]|1[0-2])(-\d\d)?)?$/.test(value) ||
+    ({4:'year',7:'month',10:'day'})[value.length]!==precision) throw Error('Invalid original date');
+  if(precision==='day') calendar(value);
+  const [year,month,day]=value.split('-');
+  return '原研究'+year+'年'+(month?Number(month)+'月':'')+(day?Number(day)+'日':'');
+}
+
+export function contentView(article,issueDate,today) {
+  if(!regularColumns.includes(article.category) || calendar(issueDate)>calendar(today))
+    throw Error('Invalid regular article');
+  const originalKind=Object.hasOwn(article,'contentKind')?article.contentKind:'news';
+  const knowledge=originalKind==='curated-knowledge';
+  if(!knowledge && (originalKind!=='news' || Object.hasOwn(article,'originalDatePrecision')))
+    throw Error('Invalid content kind');
+  const kind=issueDate===today?originalKind:'archive';
+  return {kind,originalKind,date:issueDate,originalLabel:knowledge?originalDateLabel(article):null,
+    label:kind==='archive'?'往期·'+issueDate:knowledge?'本期新选·知识':'今日新闻'};
+}
+
+export function coverageView({issue,today,history=[],background=[]}) {
+  calendar(today);
+  const counts=()=>Object.fromEntries(regularColumns.map(k=>[k,0]));
+  const newsCoverage=counts(),newContentCoverage=counts(),availableCoverage=counts();
+  const seen=new Set();
+  for(const item of [issue,...history]) {
+    if(!item || calendar(item.date)>today || seen.has(item.date)) continue;
+    seen.add(item.date);
+    for(const a of item.articles) {
+      if(a.category==='deep') continue;
+      const view=contentView(a,item.date,today);
+      availableCoverage[a.category]++;
+      if(item===issue && view.kind!=='archive') {
+        newContentCoverage[a.category]++;
+        if(view.kind==='news') newsCoverage[a.category]++;
+      }
+    }
+  }
+  for(const {article} of background) {
+    if(regularColumns.includes(article.category)) availableCoverage[article.category]++;
+  }
+  return {newsCoverage,newContentCoverage,availableCoverage};
+}
