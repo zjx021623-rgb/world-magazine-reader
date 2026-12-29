@@ -3431,4 +3431,185 @@ button {
   display: none !important;
 }
 
+/* ── WM102-02: iPhone App Shell, Anti-Selection, Typography & Reading Progress ── */
+
+/* P0: Prevent accidental text selection & callout strictly on navigation/tool controls */
+.topbar,
+.topbar button,
+.topbar .topbar-title,
+.tabbar,
+.tabbar button,
+.tabbar .tab-label,
+.tabbar .tab-badge,
+.nav-back-btn,
+.nav-icon-btn,
+.segmented-control,
+.seg-btn,
+.filter-pill,
+.chip-btn,
+.inline-action-btn,
+.wm-update-apply-btn,
+.wm-update-dismiss-btn,
+.wm-update-check-btn {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* P0: Preserve body text selection, lookup and system zoom */
+.main-view :is(p, li, blockquote, pre, code, h1, h2, h3, .article-title, .article-lead, .article-body, .deep-section-body, .deep-body) {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* P0: Full-width mobile & phone-landscape app shell; single safe-area inset per edge */
+.app-root {
+  max-width: none;
+  margin: 0;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.topbar,
+.status-strip,
+.tabbar,
+.app-root.has-tabbar .topbar,
+.app-root.has-tabbar .status-strip,
+.app-root.has-tabbar .tabbar {
+  width: 100%;
+  max-width: none;
+  left: 0;
+  right: 0;
+  transform: none;
+  margin-inline: 0;
+}
+
+.topbar-inner {
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px 0 16px;
+}
+
+.main-view {
+  width: 100%;
+  min-width: 0;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+/* Keep 5 tabs comfortably visible & >=44x44px on narrow 320px viewports */
+.tabbar {
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+.tabbar-pill {
+  width: 100%;
+  min-width: 0;
+}
+
+.tab-btn {
+  min-width: 44px;
+  min-height: 48px;
+  padding: 4px 2px;
+}
+
+/* True desktop / tablet portrait: keep full-width bars, center inner reading column */
+@media (min-width: 720px) and (min-height: 501px) {
+  .topbar-inner,
+  .tabbar-pill,
+  .main-view {
+    max-width: var(--max-w);
+    margin-inline: auto;
+  }
+
+  .main-view {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .topbar-inner {
+    padding-left: 20px;
+    padding-right: 16px;
+  }
+}
+
+/* P0: Mobile typography hierarchy (page titles 28-32px; article titles already 24px * scale) */
+.large-title {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* P0: Safe wrapping for long titles, URLs and English tokens */
+.large-subtitle,
+.group-title,
+.story-title,
+.deep-title,
+.book-title,
+.status-strip,
+.wm-update-banner,
+.wm-update-banner-meta {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* P1: Prevent iOS Safari auto-zoom when focusing search inputs */
+#history-search-input,
+.search-input,
+input[type="search"] {
+  font-size: 16px;
+}
+
+/* P1: Subtle press feedback on topbar controls */
+.nav-icon-btn:active {
+  opacity: 0.6;
+  transform: scale(0.94);
+}
+
+/* P1: Reading position 2px hairline progress bar (independent of manual read state) */
+.reading-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 41;
+}
+
+.reading-progress-track[hidden] {
+  display: none !important;
+}
+
+.reading-progress-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--tint);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 120ms linear;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-progress-bar {
+    transition: none;
+  }
+}
+
+/* P1: Update banner never crowds viewport edges or fixed bars */
+.wm-update-banner {
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+
 

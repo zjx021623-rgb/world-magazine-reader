@@ -1245,6 +1245,7 @@ function applyDeepScrollRestore(day, { forceTop = false } = {}) {
         window.scrollTo(0, target);
       }
     }
+    updateScrollChrome({ afterRestore: true });
   };
 
   requestAnimationFrame(() => {
@@ -1731,6 +1732,7 @@ function applyArticleScrollRestore(issue, issuePath, articleId, { forceTop = fal
         window.scrollTo(0, target);
       }
     }
+    updateScrollChrome({ afterRestore: true });
   };
 
   requestAnimationFrame(() => {
@@ -1774,9 +1776,50 @@ function applyPrefs() {
   else root.removeAttribute('data-density');
 
   const darkNow = isEffectiveDark();
+  syncThemeColorMeta(darkNow);
   replaceChildren(dom.themeToggle, makeThemeIcon(darkNow));
   dom.themeToggle.setAttribute('aria-pressed', String(darkNow));
   dom.themeToggle.setAttribute('aria-label', darkNow ? '切换为浅色模式' : '切换为深色模式');
+}
+
+function syncThemeColorMeta(darkNow) {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  const color = darkNow ? '#000000' : '#F2F2F7';
+  const mode = state.prefs.theme;
+  for (const meta of metas) {
+    const media = meta.getAttribute('media') || '';
+    if (mode === 'system') {
+      if (media.includes('dark')) meta.setAttribute('content', '#000000');
+      else if (media.includes('light')) meta.setAttribute('content', '#F2F2F7');
+      else meta.setAttribute('content', color);
+    } else {
+      meta.setAttribute('content', color);
+    }
+  }
+  const schemeMeta = typeof document.querySelector === 'function' ? document.querySelector('meta[name="color-scheme"]') : null;
+  if (schemeMeta) {
+    schemeMeta.setAttribute('content', mode === 'system' ? 'light dark' : mode);
+  }
+}
+
+function ensureReadingProgressBar() {
+  if (!dom.topbar || typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+  let track = document.getElementById('reading-progress-track');
+  let bar = document.getElementById('reading-progress-bar');
+  if (!track) {
+    track = document.createElement('div');
+    track.id = 'reading-progress-track';
+    track.className = 'reading-progress-track';
+    track.setAttribute('aria-hidden', 'true');
+    track.hidden = true;
+    bar = document.createElement('span');
+    bar.id = 'reading-progress-bar';
+    bar.className = 'reading-progress-bar';
+    track.appendChild(bar);
+    dom.topbar.appendChild(track);
+  }
+  return { track, bar };
 }
 
 function updateSavedBadge() {
@@ -1789,8 +1832,63 @@ function updateOfflineBanner() {
   dom.offlinePill.hidden = navigator.onLine !== false;
 }
 
-function updateScrollChrome() {
-  dom.topbar.classList.toggle('is-scrolled', (window.scrollY || 0) > 20);
+let lastReadingProgressKey = null;
+let pendingReadingProgressReset = false;
+
+function getCurrentReadingProgressKey() {
+  if (!state.route) return null;
+  if (state.route.view === 'article') {
+    return `article:${state.route.issueId || state.activeIssue?.id || ''}:${state.route.articleId || ''}`;
+  }
+  if (state.route.view === 'deep') {
+    return `deep:${state.route.deepDate || ''}:${state.route.deepRevision || ''}:${state.route.articleId || ''}`;
+  }
+  return null;
+}
+
+function resetReadingProgressBar(progress) {
+  if (!progress || !progress.track || !progress.bar) return;
+  if (progress.bar.style) progress.bar.style.transform = 'scaleX(0)';
+  if (typeof progress.track.setAttribute === 'function') {
+    progress.track.setAttribute('data-progress', '0');
+  }
+}
+
+function updateScrollChrome(options = {}) {
+  const y = isInnerTabScrollerActive() ? getActiveTabScrollY() : (window.scrollY || 0);
+  dom.topbar.classList.toggle('is-scrolled', y > 20);
+  const progress = ensureReadingProgressBar();
+  if (!progress || !progress.track || !progress.bar) return;
+  const key = getCurrentReadingProgressKey();
+  if (!key) {
+    progress.track.hidden = true;
+    resetReadingProgressBar(progress);
+    lastReadingProgressKey = null;
+    pendingReadingProgressReset = false;
+    return;
+  }
+  progress.track.hidden = false;
+  if (key !== lastReadingProgressKey) {
+    lastReadingProgressKey = key;
+    pendingReadingProgressReset = !options.afterRestore;
+    resetReadingProgressBar(progress);
+    if (!options.afterRestore) return;
+  }
+  if (options.afterRestore || options.fromUserScroll) {
+    pendingReadingProgressReset = false;
+  }
+  if (pendingReadingProgressReset) {
+    resetReadingProgressBar(progress);
+    return;
+  }
+  const docEl = document.documentElement;
+  const scrollHeight = docEl ? (docEl.scrollHeight || 0) : 0;
+  const maxScroll = Math.max(0, scrollHeight - (window.innerHeight || 0));
+  const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, (window.scrollY || 0) / maxScroll)) : 0;
+  if (progress.bar.style) progress.bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  if (typeof progress.track.setAttribute === 'function') {
+    progress.track.setAttribute('data-progress', String(Math.round(ratio * 100)));
+  }
 }
 
 /* ── Strict Data Route Validation & Fetching ── */
@@ -7449,7 +7547,7 @@ function renderSavedView() {
   nodes.push(buildToolboxSection());
   nodes.push(buildLocalExportSection());
   nodes.push(buildUpdateStatusSection());
-  nodes.push(el('p', { className: 'pref-reset-note', textContent: 'World Magazine · v1.0.1' }));
+  nodes.push(el('p', { className: 'pref-reset-note', textContent: 'World Magazine · v1.0.2' }));
   return nodes;
 }
 
@@ -8136,9 +8234,14 @@ function initEvents() {
   }
 
   window.addEventListener('scroll', () => {
-    updateScrollChrome();
+    updateScrollChrome({ fromUserScroll: !state.suppressArticleScrollCapture });
     scheduleCaptureArticleScroll();
   }, { passive: true });
+  if (dom.main && typeof dom.main.addEventListener === 'function') {
+    dom.main.addEventListener('scroll', () => {
+      updateScrollChrome();
+    }, { passive: true });
+  }
 
   window.addEventListener('pagehide', flushPendingArticleScroll);
   if (typeof document.addEventListener === 'function') {

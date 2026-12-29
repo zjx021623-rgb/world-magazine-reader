@@ -1,6 +1,6 @@
 // Delivered as wm-register.js. No storage keys, automatic reloads or UI here.
 (()=>{
-  const version='1.0.1';
+  const version='1.0.2';
   const sw=window.isSecureContext && navigator.serviceWorker;
   let registration,checking,timer,applying=false;
   function send(worker,message) {
