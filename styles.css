@@ -3611,5 +3611,234 @@ input[type="search"] {
   margin-inline: 0;
 }
 
+/* ── WM110-04: v1.1.0 Stable Reading Route, Visible Toast, Topbar Title & Touch ── */
+
+/* P0-3: Primary topbar title visible from initial state (no scroll required) */
+.topbar-title {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* P0-4: Local tap responsiveness on navigation/tool controls only (never blocks pinch zoom) */
+.tab-btn,
+.nav-back-btn,
+.nav-icon-btn,
+.reading-mode-btn,
+.seg-btn,
+.filter-pill,
+.chip-btn,
+.wm-update-apply-btn,
+.wm-update-dismiss-btn,
+.wm-update-check-btn,
+.route-continue-btn,
+.route-capsule-item {
+  touch-action: manipulation;
+}
+
+/* P0-3: Visible, non-blocking floating Toast above bottom tabbar */
+.wm-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 22px);
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(28, 28, 30, 0.94);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  z-index: 90;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-ios);
+}
+
+.app-root.is-detail-view .wm-toast {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+}
+
+.wm-toast.is-visible {
+  opacity: 1;
+}
+
+.wm-toast[hidden] {
+  display: none !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  .wm-toast {
+    background: rgba(58, 58, 60, 0.96);
+    color: #FFFFFF;
+    border: 0.5px solid rgba(255, 255, 255, 0.14);
+  }
+}
+
+:root[data-theme="dark"] .wm-toast {
+  background: rgba(58, 58, 60, 0.96);
+  color: #FFFFFF;
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="light"] .wm-toast {
+  background: rgba(28, 28, 30, 0.94);
+  color: #FFFFFF;
+  border: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-toast {
+    transition: none;
+  }
+}
+
+/* P0-1 & P1: Lightweight deterministic reading route capsule */
+.reading-route-capsule {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 0.5px solid var(--separator);
+}
+
+.route-capsule-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.route-capsule-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.route-capsule-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--label-1);
+}
+
+.route-capsule-eta {
+  font-size: 13px;
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.route-capsule-stats {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-capsule-progress {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tint);
+}
+
+.route-capsule-regular {
+  font-size: 12px;
+  color: var(--label-3);
+}
+
+.route-capsule-hint,
+.route-capsule-done {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--label-2);
+}
+
+.route-capsule-done {
+  color: var(--tint);
+  font-weight: 600;
+}
+
+.route-capsule-items {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.route-capsule-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-group);
+  color: var(--label-1);
+  text-align: start;
+  min-width: 0;
+}
+
+.route-capsule-item.is-read .route-item-title {
+  color: var(--label-3);
+}
+
+.route-item-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--tint-soft);
+  color: var(--tint);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.route-capsule-item.is-read .route-item-badge {
+  background: var(--separator);
+  color: var(--label-2);
+}
+
+.route-item-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.route-item-min {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.route-capsule-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.route-continue-btn {
+  min-height: var(--tap-min);
+  padding: 0 18px;
+}
+
+/* P0-4: Clear page version/build/mode line in Settings */
+.wm-page-version-line {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+
 
 

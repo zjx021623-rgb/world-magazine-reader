@@ -331,7 +331,46 @@ function replaceChildren(container, ...nodes) {
   }
 }
 
+let toastTimer = null;
+
+function showToast(message) {
+  if (!message || typeof document === 'undefined' || typeof document.createElement !== 'function') return;
+  const text = String(message).trim();
+  if (!text) return;
+  let toast = typeof document.getElementById === 'function' ? document.getElementById('wm-toast') : null;
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'wm-toast';
+    toast.className = 'wm-toast';
+    toast.setAttribute('aria-hidden', 'true');
+    toast.hidden = true;
+    if (dom.appRoot && typeof dom.appRoot.appendChild === 'function') {
+      dom.appRoot.appendChild(toast);
+    } else if (document.body && typeof document.body.appendChild === 'function') {
+      document.body.appendChild(toast);
+    } else {
+      return;
+    }
+  }
+  toast.textContent = text;
+  toast.hidden = false;
+  if (toast.classList && typeof toast.classList.add === 'function') {
+    toast.classList.add('is-visible');
+  }
+  if (toastTimer && typeof clearTimeout === 'function') clearTimeout(toastTimer);
+  if (typeof setTimeout === 'function') {
+    toastTimer = setTimeout(() => {
+      toastTimer = null;
+      if (toast.classList && typeof toast.classList.remove === 'function') {
+        toast.classList.remove('is-visible');
+      }
+      toast.hidden = true;
+    }, 2600);
+  }
+}
+
 function announce(message) {
+  showToast(message);
   if (!dom.announcer) return;
   dom.announcer.textContent = '';
   requestAnimationFrame(() => {
@@ -1734,6 +1773,10 @@ function applyArticleScrollRestore(issue, issuePath, articleId, { forceTop = fal
     }
     updateScrollChrome({ afterRestore: true });
   };
+
+  if (rawTarget === 0) {
+    applyScroll();
+  }
 
   requestAnimationFrame(() => {
     if (state.route.view !== 'article' || state.route.articleId !== articleId) {
@@ -4036,8 +4079,8 @@ function buildEditionCoverageStrip(issue, today, cov) {
   const hasUnknown = cov.unknown.historyUnknown || cov.unknown.backgroundUnknown;
   const missingCount = cov.missingColumns.length;
   const subParts = [`可读 ${cov.availableCount}/${cov.denominator}`];
-  if (hasUnknown) {
-    subParts.push('部分往期或背景暂未加载');
+  if (missingCount > 0 && hasUnknown) {
+    subParts.push('缺栏补位所需的往期或背景暂未加载');
   }
   const missingDetails = missingCount > 0
     ? el('details', { className: 'coverage-missing-details' }, [
@@ -4069,6 +4112,33 @@ function buildEditionCoverageStrip(issue, today, cov) {
   ]);
 }
 
+function formatTenMinRouteHintText(issue) {
+  if (!issue) return '当前暂无可排定的 10 分钟路线。';
+  const deepInfo = getCurrentDeepForRoute(issue);
+  const route = computeStableReadingRoute(issue, deepInfo, TEN_MIN_ROUTE_BUDGET);
+  if (route.items.length === 0) {
+    if (route.deepStatus === 'loading') return '10 分钟路线：当期深读加载中，暂无可计入时长的内容。';
+    if (route.deepStatus === 'missing') return '10 分钟路线：当期深读暂无可用内容，且本期常规无有效时长条目。';
+    return '当前暂无可排定的 10 分钟路线。';
+  }
+  const deepItem = route.items.find((it) => it.kind === 'deep');
+  const regItems = route.items.filter((it) => it.kind === 'article');
+  const regMins = regItems.reduce((sum, it) => sum + it.minutes, 0);
+  if (route.singleDeepOverBudget && deepItem) {
+    return `当前 10 分钟路线：单篇深读（预计 ${deepItem.minutes} 分钟，超过 10 分钟预算）。`;
+  }
+  if (deepItem && regItems.length > 0) {
+    return `当前 10 分钟路线：深读 ${deepItem.minutes} 分钟 + 常规 ${regItems.length} 篇（${regMins} 分钟），预计共 ${route.totalMinutes} 分钟。`;
+  }
+  if (deepItem) {
+    return `当前 10 分钟路线：深读 ${deepItem.minutes} 分钟（预计共 ${route.totalMinutes} 分钟）。`;
+  }
+  const prefix = route.deepStatus === 'loading'
+    ? '当期深读加载中；'
+    : (route.deepStatus === 'missing' ? '当期深读暂无可用内容；' : (route.deepStatus === 'invalid-duration' ? '当期深读时长无效未计入；' : ''));
+  return `当前 10 分钟路线：${prefix}常规 ${regItems.length} 篇（预计共 ${route.totalMinutes} 分钟）。`;
+}
+
 function buildRouteSummaryHint() {
   if (state.readingMode === 'full-news') {
     return el('p', {
@@ -4084,7 +4154,7 @@ function buildRouteSummaryHint() {
   }
   return el('p', {
     className: 'reading-route-hint',
-    textContent: '默认 10 分钟路线：深读 6–8 分钟 + 本期常规精选 2–4 分钟。',
+    textContent: formatTenMinRouteHintText(state.activeIssue),
   });
 }
 
@@ -4666,6 +4736,204 @@ function renderDeepDetailView() {
   ];
 }
 
+const TEN_MIN_ROUTE_BUDGET = 10;
+
+function validReadingMinutes(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
+  return value;
+}
+
+function getCurrentDeepForRoute(issue) {
+  if (state.deepState === 'idle' || state.deepState === 'loading') {
+    return { status: 'loading', day: null };
+  }
+  if (state.deepState === 'failed' || state.deepState === 'not-updated' || state.deepState === 'unavailable') {
+    return { status: 'missing', day: null };
+  }
+  const idxDays = Array.isArray(state.deepDays) ? state.deepDays : [];
+  const match = idxDays.find((d) => d && issue && d.date === issue.date);
+  if (!match) {
+    return { status: 'missing', day: null };
+  }
+  const cached = state.deepDayCache.get(match.date);
+  if (!cached || cached.state === 'loading' || cached.state === 'idle') {
+    return { status: 'loading', day: null };
+  }
+  if (cached.state !== 'ready' || !cached.day || !cached.day.article) {
+    return { status: 'missing', day: null };
+  }
+  return { status: 'ready', day: cached.day };
+}
+
+function computeStableReadingRoute(issue, deepInfo, budget = TEN_MIN_ROUTE_BUDGET) {
+  const items = [];
+  let totalMinutes = 0;
+  let invalidDurationCount = 0;
+  let singleDeepOverBudget = false;
+  let deepStatus = deepInfo ? deepInfo.status : 'missing';
+
+  if (deepInfo && deepInfo.status === 'ready' && deepInfo.day && deepInfo.day.article) {
+    const deepDay = deepInfo.day;
+    const deepMins = validReadingMinutes(deepDay.article.readingMinutes);
+    if (deepMins === null) {
+      deepStatus = 'invalid-duration';
+      invalidDurationCount += 1;
+    } else {
+      items.push({
+        kind: 'deep',
+        id: deepDay.article.id,
+        date: deepDay.date,
+        revision: deepDay.revision,
+        title: deepDay.article.title,
+        minutes: deepMins,
+      });
+      totalMinutes = deepMins;
+      if (deepMins > budget) {
+        singleDeepOverBudget = true;
+      }
+    }
+  }
+
+  if (!singleDeepOverBudget && issue && Array.isArray(issue.articles)) {
+    const regularArticles = issue.articles.filter((a) => a && a.category !== 'deep');
+    for (const art of regularArticles) {
+      const mins = validReadingMinutes(art.readingMinutes);
+      if (mins === null) {
+        invalidDurationCount += 1;
+        continue;
+      }
+      if (totalMinutes + mins <= budget) {
+        items.push({
+          kind: 'article',
+          id: art.id,
+          date: issue.date,
+          category: art.category,
+          title: art.title,
+          minutes: mins,
+        });
+        totalMinutes += mins;
+      }
+    }
+  }
+
+  return {
+    budget,
+    issueDate: issue?.date || '',
+    items,
+    totalMinutes,
+    deepStatus,
+    singleDeepOverBudget,
+    invalidDurationCount,
+  };
+}
+
+function isRouteItemRead(issue, item) {
+  if (!item) return false;
+  if (item.kind === 'deep') return isDeepRead(item.date, item.id);
+  return isRead(issue, item.id);
+}
+
+function hasSavedRoutePosition(issue, item) {
+  if (!item) return false;
+  if (item.kind === 'deep') return getDeepSavedScrollY(item.date, item.revision, item.id) > 0;
+  const key = articlePositionKey(issue, state.activeIssuePath, item.id);
+  const saved = key ? state.readingPositions.get(key) : null;
+  return Boolean(saved && Number.isFinite(saved.scrollY) && saved.scrollY > 0);
+}
+
+function buildReadingRouteCapsule(issue, isArchive) {
+  if (isArchive || !issue) return null;
+  const deepInfo = getCurrentDeepForRoute(issue);
+  const route = computeStableReadingRoute(issue, deepInfo, TEN_MIN_ROUTE_BUDGET);
+  const regular = computeRegularProgress(issue);
+  const readCount = route.items.filter((it) => isRouteItemRead(issue, it)).length;
+  const totalCount = route.items.length;
+  const allDone = totalCount > 0 && readCount === totalCount;
+  const nextUnread = route.items.find((it) => !isRouteItemRead(issue, it)) || null;
+  const hasResume = nextUnread ? hasSavedRoutePosition(issue, nextUnread) : false;
+
+  const statusHints = [];
+  if (route.deepStatus === 'loading') statusHints.push('当期深读加载中');
+  else if (route.deepStatus === 'missing') statusHints.push('当期深读暂无可用内容');
+  else if (route.deepStatus === 'invalid-duration') statusHints.push('深读时长无效，未计入路线');
+  if (route.singleDeepOverBudget) statusHints.push('单篇深读超过 10 分钟');
+  if (route.invalidDurationCount > 0 && route.deepStatus !== 'invalid-duration') {
+    statusHints.push(`${route.invalidDurationCount} 篇时长无效未纳入`);
+  }
+
+  const etaText = totalCount > 0 ? `预计 ${route.totalMinutes} 分钟` : '暂无可排定路线';
+  const progressText = totalCount > 0 ? `${readCount}/${totalCount} 已读` : '0/0 已读';
+  const regularText = `常规全刊 ${regular.read}/${regular.total}`;
+
+  const routeRegularIds = new Set(route.items.filter((it) => it.kind === 'article').map((it) => it.id));
+  const routeRegularArticles = Array.isArray(issue.articles)
+    ? issue.articles.filter((a) => a && routeRegularIds.has(a.id))
+    : [];
+  const routeRegularSequence = makeIssueSequence(issue, state.activeIssuePath, routeRegularArticles);
+
+  return el('section', {
+    className: `reading-route-capsule${allDone ? ' is-complete' : ''}`,
+    'aria-label': '今日阅读路线',
+    'data-route-minutes': String(route.totalMinutes),
+    'data-route-total': String(totalCount),
+    'data-route-read': String(readCount),
+    'data-deep-status': route.deepStatus,
+  }, [
+    el('div', { className: 'route-capsule-top' }, [
+      el('div', { className: 'route-capsule-heading' }, [
+        el('span', { className: 'route-capsule-title', textContent: '今日阅读路线' }),
+        el('span', { className: 'route-capsule-eta', textContent: etaText }),
+      ]),
+      el('div', { className: 'route-capsule-stats' }, [
+        el('strong', { className: 'route-capsule-progress', textContent: progressText }),
+        el('span', { className: 'route-capsule-regular', textContent: regularText }),
+      ]),
+    ]),
+    statusHints.length > 0
+      ? el('p', { className: 'route-capsule-hint', textContent: statusHints.join(' · ') })
+      : null,
+    totalCount > 0
+      ? el('div', { className: 'route-capsule-items' }, route.items.map((item) => {
+          const done = isRouteItemRead(issue, item);
+          const itemLabel = item.kind === 'deep' ? '深读' : categoryLabel(item.category);
+          return el('button', {
+            type: 'button',
+            className: `route-capsule-item${done ? ' is-read' : ''}`,
+            onClick: () => {
+              if (item.kind === 'deep') {
+                openDeep(item.date, { resume: hasSavedRoutePosition(issue, item) });
+              } else {
+                openArticle(issue, item.id, { resume: hasSavedRoutePosition(issue, item), sequence: routeRegularSequence });
+              }
+            },
+          }, [
+            el('span', { className: 'route-item-badge', textContent: done ? '已读' : itemLabel }),
+            el('span', { className: 'route-item-title', textContent: item.title }),
+            el('span', { className: 'route-item-min', textContent: `${item.minutes} 分钟` }),
+          ]);
+        }))
+      : null,
+    allDone
+      ? el('p', { className: 'route-capsule-done', textContent: '今日路线已完成。你可以继续浏览常规全刊或书架。' })
+      : nextUnread
+        ? el('div', { className: 'route-capsule-actions' }, [
+            el('button', {
+              type: 'button',
+              className: 'primary-btn route-continue-btn',
+              textContent: hasResume ? '继续阅读' : '继续未读',
+              onClick: () => {
+                if (nextUnread.kind === 'deep') {
+                  openDeep(nextUnread.date, { resume: hasResume });
+                } else {
+                  openArticle(issue, nextUnread.id, { resume: hasResume, sequence: routeRegularSequence });
+                }
+              },
+            }),
+          ])
+        : null,
+  ]);
+}
+
 function renderTodayView(issue) {
   syncEditionDayRollover();
   const today = beijingToday();
@@ -4743,6 +5011,10 @@ function renderTodayView(issue) {
   if (statusBar) nodes.push(statusBar);
 
   // 0.5 紧凑阅读进度（仅计常规文章，不含深读/背景）与继续阅读入口
+  if (!isArchive && state.readingMode === 'ten-min') {
+    const routeCapsule = buildReadingRouteCapsule(issue, isArchive);
+    if (routeCapsule) nodes.push(routeCapsule);
+  }
   nodes.push(buildTodayProgressCard(issue, isArchive));
   const resumeCard = buildResumeCard(issue, isArchive);
   if (resumeCard) nodes.push(resumeCard);
@@ -6149,7 +6421,8 @@ function renderBooksV2DaySection(entry, today) {
     loadBooksV2DayIfNeeded(entry);
   }
   const isToday = entry.date === today;
-  const dateHeading = `${formatDateLabel(entry.date)}${isToday ? ' · 今日' : ''} · r${entry.revision}`;
+  const revLabel = formatRevisionLabel(entry.revision);
+  const dateHeading = `${formatDateLabel(entry.date)}${isToday ? ' · 今日' : ''}${revLabel ? ` · ${revLabel}` : ''}`;
   const countLabel = entry.count === 0 ? '0 本' : `${entry.count} 本`;
 
   if (!cached || cached.state === 'loading') {
@@ -7127,17 +7400,40 @@ function buildUpdateBanner() {
   ]);
 }
 
-function buildUpdateStatusSection() {
+function detectRunningModeLabel() {
+  try {
+    if (typeof window !== 'undefined') {
+      const standaloneMedia = typeof window.matchMedia === 'function'
+        && window.matchMedia('(display-mode: standalone)').matches;
+      const iosStandalone = typeof navigator !== 'undefined' && navigator.standalone === true;
+      if (standaloneMedia || iosStandalone) return '独立安装模式（PWA）';
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.userAgent === 'string' && navigator.userAgent.trim()) {
+      const ua = navigator.userAgent;
+      if (/iPhone|iPad|iPod/i.test(ua)) return '移动浏览器模式';
+      return '浏览器模式';
+    }
+  } catch {
+    // Fall through to unknown label.
+  }
+  return '运行模式暂无法确认';
+}
+
+function buildUpdateStatusSection(pageFooterText = '') {
   const st = state.updateStatus;
   const current = st && st.current;
   const waiting = st && st.waiting;
   const currentShortId = current ? formatShortReleaseId(current.releaseId) : '';
   const waitingShortId = waiting ? formatShortReleaseId(waiting.releaseId) : '';
+  const pageVerMatch = /v\d+\.\d+\.\d+(?:[-+][\w.-]+)?/.exec(String(pageFooterText || ''));
+  const pageVersionLabel = pageVerMatch ? pageVerMatch[0] : '页面版本未确认';
+  const runningMode = detectRunningModeLabel();
+  const pageSelfLine = `${pageVersionLabel} · 页面发行标识未确认 · ${runningMode}`;
   const currentText = current
-    ? `当前控制版本：v${current.version || '?'}${currentShortId ? ` · 发行 ID ${currentShortId}` : ''}（${formatWorkerDatesSummary(current)}）`
-    : '当前离线控制状态：未确认或旧协议（刷新或联网后可检查）';
+    ? `SW 控制版本（非当前页面文档版本）：v${current.version || '?'}${currentShortId ? ` · 发行 ID ${currentShortId}` : ''}（${formatWorkerDatesSummary(current)}）`
+    : 'SW 控制状态（非当前页面文档版本）：未确认或旧协议（刷新或联网后可检查）';
   const waitingText = waiting
-    ? `待更新版本：v${waiting.version || '?'}${waitingShortId ? ` · 发行 ID ${waitingShortId}` : ''}（${formatWorkerDatesSummary(waiting)}）`
+    ? `SW 待更新版本：v${waiting.version || '?'}${waitingShortId ? ` · 发行 ID ${waitingShortId}` : ''}（${formatWorkerDatesSummary(waiting)}）`
     : '待更新版本：暂无';
   return el('section', { id: 'update-status-section', className: 'group-section', 'aria-label': '版本与离线状态' }, [
     el('div', { className: 'group-header' }, [
@@ -7145,8 +7441,10 @@ function buildUpdateStatusSection() {
     ]),
     el('div', { className: 'inset-group' }, [
       el('div', { className: 'list-row local-export-row' }, [
+        el('p', { className: 'row-title wm-page-version-line', textContent: pageSelfLine }),
         el('p', { className: 'row-meta', textContent: currentText }),
         el('p', { className: 'row-meta', textContent: waitingText }),
+        el('p', { className: 'row-meta', textContent: '下一期：审核完成后更新' }),
         state.updateError
           ? el('p', { className: 'local-export-status is-error', role: 'alert', textContent: state.updateError })
           : null,
@@ -7546,8 +7844,9 @@ function renderSavedView() {
 
   nodes.push(buildToolboxSection());
   nodes.push(buildLocalExportSection());
-  nodes.push(buildUpdateStatusSection());
-  nodes.push(el('p', { className: 'pref-reset-note', textContent: 'World Magazine · v1.0.2' }));
+  const pageFooterNode = el('p', { className: 'pref-reset-note', textContent: 'World Magazine · v1.1.0' });
+  nodes.push(buildUpdateStatusSection(pageFooterNode.textContent));
+  nodes.push(pageFooterNode);
   return nodes;
 }
 
