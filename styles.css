@@ -1623,7 +1623,6 @@ button {
   height: 100%;
   border-radius: var(--radius-pill);
   background: var(--tint);
-  transition: width var(--dur-fast) var(--ease-ios);
 }
 
 .reading-progress-note {
@@ -3596,7 +3595,6 @@ input[type="search"] {
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 120ms linear;
-  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3838,6 +3836,162 @@ input[type="search"] {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+
+/* ── WM120-04: Motion-Off, Media Fallback & M28 Fullscreen PWA Image Stage ── */
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+.editorial-media-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.editorial-media-trigger img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.editorial-media-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+  padding: 16px;
+  background: var(--bg-group);
+  color: var(--label-2);
+  text-align: center;
+  font-size: 14px;
+}
+
+.media-retry-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.wm-media-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.96);
+  color: #FFFFFF;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(0px, env(safe-area-inset-left, 0px));
+  padding-right: max(0px, env(safe-area-inset-right, 0px));
+}
+
+.wm-media-stage-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  z-index: 2;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wm-media-stage-zoom-group,
+.wm-media-stage-right-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wm-media-stage-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 0.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(44, 44, 46, 0.9);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wm-media-stage-close {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.wm-media-stage-zoom-label {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.85);
+  min-width: 30px;
+  text-align: center;
+}
+
+.wm-media-stage-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-inline: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.wm-media-stage-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wm-media-stage-caption {
+  flex: 0 0 auto;
+  max-height: 30dvh;
+  overflow-y: auto;
+  padding: 12px 16px;
+  background: rgba(18, 18, 20, 0.92);
+  border-top: 0.5px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.wm-media-stage-caption[hidden] {
+  display: none !important;
+}
+
+.wm-media-stage-desc,
+.wm-media-stage-credit {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.wm-media-stage-credit {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+}
+
 
 
 
