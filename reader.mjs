@@ -3206,26 +3206,100 @@ function buildMediaFigure(
   if (hasDims && frame.style) {
     frame.style.aspectRatio = `${media.width} / ${media.height}`;
   }
-  const img = el('img', {
-    src: media.path,
-    alt: media.alt,
-    width: hasDims ? String(media.width) : undefined,
-    height: hasDims ? String(media.height) : undefined,
-    loading: eager ? 'eager' : 'lazy',
-    decoding: 'async',
-    fetchpriority: eager ? 'high' : undefined,
-  });
-  const showErrorFallback = () => {
+  const MAX_MEDIA_RETRIES = 3;
+  const ALLOWED_RETRY_MIMES = new Set(['image/webp', 'image/png', 'image/jpeg', 'image/avif']);
+  let retryCount = 0;
+  let retryInFlight = false;
+
+  const createMediaImg = (src) => {
+    const node = el('img', {
+      src,
+      alt: media.alt,
+      width: hasDims ? String(media.width) : undefined,
+      height: hasDims ? String(media.height) : undefined,
+      loading: eager ? 'eager' : 'lazy',
+      decoding: 'async',
+      fetchpriority: eager ? 'high' : undefined,
+    });
+    node.addEventListener('error', () => {
+      if (!retryInFlight) showErrorFallback();
+    });
+    return node;
+  };
+
+  const wrapMediaNode = (imgNode) => {
+    if (inButton) return { root: imgNode, trigger: null };
+    const triggerBtn = el('button', {
+      type: 'button',
+      className: 'editorial-media-trigger',
+      'aria-label': '全屏查看图片',
+      onClick: (e) => openMediaStage(media, e.currentTarget || triggerBtn),
+    }, [imgNode]);
+    return { root: triggerBtn, trigger: triggerBtn };
+  };
+
+  const bytesToBase64 = (bytes) => {
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  };
+
+  const retryMediaLoad = async (restoreFocus) => {
+    if (retryInFlight || retryCount >= MAX_MEDIA_RETRIES) return;
+    retryCount += 1;
+    retryInFlight = true;
+    const mountFresh = (src) => {
+      const freshImg = createMediaImg(src);
+      const { root: wrapped, trigger } = wrapMediaNode(freshImg);
+      replaceChildren(frame, wrapped);
+      if (restoreFocus && trigger && typeof trigger.focus === 'function') {
+        try { trigger.focus(); } catch {}
+      }
+    };
+    if (typeof fetch !== 'function') {
+      retryInFlight = false;
+      mountFresh(media.path);
+      return;
+    }
+    try {
+      const res = await fetch(media.path, {
+        credentials: 'same-origin',
+        redirect: 'error',
+        cache: 'reload',
+      });
+      if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 0));
+      const mime = String(res.headers?.get?.('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!ALLOWED_RETRY_MIMES.has(mime)) throw new Error('Unexpected media MIME');
+      const buf = await res.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      if (!bytes.length || bytes.length > 1024 * 1024) throw new Error('Invalid media byte size');
+      const dataUrl = `data:${mime};base64,${bytesToBase64(bytes)}`;
+      retryInFlight = false;
+      mountFresh(dataUrl);
+    } catch {
+      retryInFlight = false;
+      showErrorFallback(restoreFocus);
+    }
+  };
+
+  const showErrorFallback = (focusRetry = false) => {
     const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const msg = isOfflineNow ? '离线未缓存此图，联网后查看' : '图片暂不可用，可重试';
+    const exhausted = retryCount >= MAX_MEDIA_RETRIES;
+    const msg = exhausted
+      ? '图片暂不可用，已达重试上限'
+      : (isOfflineNow ? '离线未缓存此图，联网后查看' : '图片暂不可用，可重试');
     const retryBtn = !inButton
       ? el('button', {
           type: 'button',
           className: 'secondary-btn media-retry-btn',
-          textContent: '重试',
-          onClick: () => {
-            replaceChildren(frame, img);
-            img.src = media.path;
+          textContent: exhausted ? '已达重试上限' : '重试',
+          disabled: exhausted ? true : undefined,
+          onClick: (e) => {
+            const hadFocus = typeof document !== 'undefined' && document.activeElement === (e?.currentTarget || retryBtn);
+            void retryMediaLoad(hadFocus || true);
           },
         })
       : null;
@@ -3234,20 +3308,14 @@ function buildMediaFigure(
       retryBtn,
     ].filter(Boolean));
     replaceChildren(frame, box);
+    if (focusRetry && retryBtn && !exhausted && typeof retryBtn.focus === 'function') {
+      try { retryBtn.focus(); } catch {}
+    }
   };
-  img.addEventListener('error', showErrorFallback);
 
-  if (!inButton) {
-    const triggerBtn = el('button', {
-      type: 'button',
-      className: 'editorial-media-trigger',
-      'aria-label': '全屏查看图片',
-      onClick: (e) => openMediaStage(media, e.currentTarget || triggerBtn),
-    }, [img]);
-    frame.appendChild(triggerBtn);
-  } else {
-    frame.appendChild(img);
-  }
+  const initialImg = createMediaImg(media.path);
+  const { root: initialRoot } = wrapMediaNode(initialImg);
+  frame.appendChild(initialRoot);
   fig.appendChild(frame);
 
   if (showCaption) {
@@ -3549,6 +3617,7 @@ function scrollActiveTabToTop(behavior = getScrollBehavior()) {
 
 function saveCurrentScroll() {
   if (state.route.view === 'tab') {
+    if (state.route.tab === 'archives' && state.route.archiveDate) return;
     state.scrollPositions.set(state.route.tab, getActiveTabScrollY());
   } else if (state.route.view === 'article' || state.route.view === 'deep') {
     captureCurrentArticleScroll();
@@ -3588,6 +3657,13 @@ function parseHash() {
   if (raw === 'deep' || raw === 'archives' || raw === 'books' || raw === 'saved' || categoryForTab(raw)) {
     return { view: 'tab', tab: raw, issueId: null, articleId: null };
   }
+  if (raw === 'saved/settings') {
+    return { view: 'tab', tab: 'saved', settingsOpen: true, issueId: null, articleId: null };
+  }
+  const ar = /^archives\/(\d{4}-\d{2}-\d{2})$/.exec(raw);
+  if (ar && isValidCalendarDate(ar[1])) {
+    return { view: 'tab', tab: 'archives', archiveDate: ar[1], issueId: null, articleId: null };
+  }
   const dp = /^deep\/(\d{4}-\d{2}-\d{2})$/.exec(raw);
   if (dp && isValidCalendarDate(dp[1])) return { view: 'deep', tab: state.lastTab, deepDate: dp[1], issueId: null, articleId: null };
   const bk = /^book\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(raw);
@@ -3622,7 +3698,8 @@ function getScrollBehavior() {
 }
 
 function navigateToTab(tab) {
-  if (state.route.view === 'tab' && state.route.tab === tab) {
+  const hasSubRoute = Boolean(state.route && (state.route.archiveDate || state.route.settingsOpen));
+  if (state.route.view === 'tab' && state.route.tab === tab && !hasSubRoute) {
     scrollActiveTabToTop(getScrollBehavior());
     return;
   }
@@ -4026,12 +4103,16 @@ function buildFooter(issue) {
 function buildTodayProgressCard(issue, isArchive) {
   const { read, total, deepRead, deepTotal } = computeRegularProgress(issue);
   const hl = computeHighlightProgress(issue);
-  const label = isArchive ? '往期常规已读' : '今日已读';
+  const isIssueToday = Boolean(issue && issue.date && issue.date === beijingToday());
+  const datePart = issue && issue.date ? formatDateLabel(issue.date) : '本期';
+  const label = isArchive
+    ? `往期常规已读（${datePart}）`
+    : (isIssueToday ? '今日已读' : `本期已读（${datePart}）`);
   const countText = total > 0 ? `${read} / ${total}` : '0 / 0';
   const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((read / total) * 100))) : 0;
   const ariaLabel = total > 0
     ? `${label} ${read} / ${total} 篇常规文章`
-    : `${isArchive ? '往期' : '今日'}暂无常规文章`;
+    : `${isArchive ? '往期' : (isIssueToday ? '今日' : '本期')}暂无常规文章`;
   const noteParts = [];
   if (total === 0) {
     noteParts.push('暂无常规文章');
@@ -5018,34 +5099,18 @@ function buildTodayDeepLeadSection() {
   }
 
   if (status === 'not-updated') {
-    return el('section', { className: 'deep-lead-section', 'aria-label': '今日深读状态' }, [
-      el('div', { className: 'deep-lead-card is-empty' }, [
-        el('div', { className: 'deep-lead-eyebrow' }, [
-          el('span', { textContent: '深度阅读' }),
-          el('span', { className: 'deep-lead-meta', textContent: '今日暂未更新' }),
-        ]),
-        el('p', {
-          className: 'deep-lead-status-note',
-          textContent: hasHistory
-            ? '今日暂无新签发的已审核深读，不用历史文章冒充今日。你可以先浏览历史深读档案。'
-            : '今日暂无已审核的独立深读内容。',
+    return el('section', { className: 'deep-lead-section is-compact', 'aria-label': '今日深读状态' }, [
+      el('div', { className: 'deep-lead-card is-empty is-compact' }, [
+        el('span', {
+          className: 'deep-lead-compact-text',
+          textContent: hasHistory ? '深读 · 今日暂未更新 · 历史档案可读' : '深读 · 今日暂未更新',
         }),
-        el('div', { className: 'deep-lead-actions' }, [
-          latestHistory
-            ? el('button', {
-                type: 'button',
-                className: 'secondary-btn',
-                textContent: `最近历史：${formatDateLabel(latestHistory.date)}`,
-                onClick: () => openDeep(latestHistory.date, { resume: false }),
-              })
-            : null,
-          el('button', {
-            type: 'button',
-            className: 'secondary-btn',
-            textContent: '打开深读页',
-            onClick: () => navigateToTab('deep'),
-          }),
-        ]),
+        el('button', {
+          type: 'button',
+          className: 'deep-lead-compact-link',
+          textContent: latestHistory ? `最近历史：${formatDateLabel(latestHistory.date)}` : '查看深读',
+          onClick: () => latestHistory ? openDeep(latestHistory.date, { resume: false }) : navigateToTab('deep'),
+        }),
       ]),
     ]);
   }
@@ -5108,30 +5173,20 @@ function renderDeepView() {
       eyebrow: '独立日更 · 不计入新闻进度',
       subtitle: '围绕真实机制、案例与局限展开，深读不可被设置隐藏。',
     }),
-    el('section', { className: 'deep-progress-card', 'aria-label': `深读已读 ${read} / ${total} 篇` }, [
-      el('div', { className: 'reading-progress-top' }, [
-        el('span', { className: 'reading-progress-label', textContent: '深读独立进度' }),
-        el('span', { className: 'reading-progress-count', textContent: total > 0 ? `${read} / ${total}` : '0 / 0' }),
-      ]),
-      total > 0
-        ? el('div', {
-            className: 'reading-progress-track',
-            role: 'progressbar',
-            'aria-label': `深读已读 ${read} / ${total} 篇`,
-            'aria-valuemin': '0',
-            'aria-valuemax': String(total),
-            'aria-valuenow': String(read),
-          }, [fillEl])
-        : null,
-      el('p', {
-        className: 'reading-progress-note',
-        textContent: total > 0 ? '独立统计已验证深读档案，需手动标记已读，不混入新闻进度。' : '当前尚无已验证的独立深读档案。',
-      }),
-    ]),
   ];
 
   // Today status block (strictly distinguishes today / not-updated / failed / loading)
   nodes.push(buildTodayDeepLeadSection());
+
+  // Compact secondary historical progress line (does not push first real deep title below the fold)
+  nodes.push(
+    el('div', { className: 'deep-progress-inline', 'aria-label': `深读已读 ${read} / ${total} 篇` }, [
+      el('span', {
+        className: 'deep-progress-inline-text',
+        textContent: total > 0 ? `深读独立进度 · 档案已读 ${read} / ${total} · 不混入新闻进度` : '深读独立进度 · 暂无已验证档案',
+      }),
+    ])
+  );
 
   // Theme filter chips (only from real loaded article.region values)
   const regionSet = new Set();
@@ -5421,7 +5476,16 @@ function renderDeepDetailView() {
           revision: day.revision,
           articleId: art.id,
         });
-        const deepMedia = deepRow ? articleMediaV1ToFigureModel(deepRow, day.status === 'draft' || day.status === 'published') : null;
+        const isSyntheticContext = state.currentIssue && state.currentIssue.status === 'synthetic';
+        const allowDeepExternalLinks = !isSyntheticContext && (
+          day.status === 'draft' ||
+          day.status === 'published' ||
+          (day.status === undefined &&
+            art.verificationStatus === 'verified' &&
+            typeof day.reviewedAt === 'string' && day.reviewedAt.length > 0 &&
+            typeof day.releasedAt === 'string' && day.releasedAt.length > 0)
+        );
+        const deepMedia = deepRow ? articleMediaV1ToFigureModel(deepRow, allowDeepExternalLinks) : null;
         return deepMedia ? buildMediaFigure(deepMedia, { variant: 'detail', eager: true, showCaption: true }) : null;
       })(),
       ...details,
@@ -5595,9 +5659,9 @@ function buildReadingRouteCapsule(issue, isArchive) {
             className: `route-capsule-item${done ? ' is-read' : ''}`,
             onClick: () => {
               if (item.kind === 'deep') {
-                openDeep(item.date, { resume: hasSavedRoutePosition(issue, item) });
+                openDeep(item.date, { resume: false });
               } else {
-                openArticle(issue, item.id, { resume: hasSavedRoutePosition(issue, item), sequence: routeRegularSequence });
+                openArticle(issue, item.id, { resume: false, sequence: routeRegularSequence });
               }
             },
           }, [
@@ -5659,11 +5723,8 @@ function renderTodayView(issue) {
     ]);
     nodes.push(mastheadEl);
     maybePlayM30Reveal(issue, mastheadEl);
-    // WM100-08 / P13-13: 375x844 首屏直达深读头条与可操作开始/续读按钮
+    // WM100-08 / P13-13 / WM125-04: 首屏轻刊头 + 紧凑深读状态，立即呈现模式条与真实标题
     nodes.push(buildTodayDeepLeadSection());
-    // WM100-08: 共享六栏覆盖行（新内容X/6 · 其中新闻Y/6）与缺栏查看
-    const covStrip = buildEditionCoverageStrip(issue, today, editionCov);
-    if (covStrip) nodes.push(covStrip);
   } else {
     nodes.push(
       buildLargeHeader(`往期 · ${formatDateLabel(issue.date)}`, {
@@ -5672,6 +5733,8 @@ function renderTodayView(issue) {
       })
     );
   }
+
+  const covStrip = !isArchive ? buildEditionCoverageStrip(issue, today, editionCov) : null;
 
   const nonDeepArticles = issue.articles.filter((a) => a.category !== 'deep');
   const deepArticles = issue.articles.filter((a) => a.category === 'deep');
@@ -5700,60 +5763,56 @@ function renderTodayView(issue) {
     usedHomeMediaPaths.add(coverMedia.path);
   }
 
-  // 0.2 各栏目独立真实刊期状态（由 reading-core.mjs 纯投影驱动，不承诺固定时间）
+  // 0.2 各栏目独立真实刊期状态（移至列表后，避免首屏重复状态块压住标题）
   const statusBar = buildStatusOverviewBar(projection);
-  if (statusBar) nodes.push(statusBar);
 
-  // 0.5 紧凑阅读进度（仅计常规文章，不含深读/背景）与继续阅读入口
-  if (!isArchive && state.readingMode === 'ten-min') {
-    const routeCapsule = buildReadingRouteCapsule(issue, isArchive);
-    if (routeCapsule) nodes.push(routeCapsule);
-  }
-  nodes.push(buildTodayProgressCard(issue, isArchive));
-  const resumeCard = buildResumeCard(issue, isArchive);
-  if (resumeCard) nodes.push(resumeCard);
-
-  // 0.8 阅读路线切换（默认十分钟路线 / 完整新闻 / 探索模式，共用同一已验证事实数据）
+  // 0.5 唯一模式条 + 必要继续阅读入口（避免首屏双进度条堆叠压住标题）
   if (!isArchive) {
     nodes.push(buildReadingModeSwitch());
-    nodes.push(buildRouteSummaryHint());
-    nodes.push(
-      el('div', { className: 'today-search-shortcut-row' }, [
-        el('button', {
-          type: 'button',
-          className: 'secondary-btn today-search-shortcut-btn',
-          textContent: '检索全历史（新闻 · 深读 · 背景 · 书架）',
-          onClick: () => {
-            navigateToTab('archives');
-            setTimeout(() => {
-              const input = typeof document !== 'undefined' && document.querySelector
-                ? document.querySelector('.history-search-input')
-                : null;
-              if (input && typeof input.focus === 'function') input.focus();
-            }, 50);
-          },
-        }),
-      ])
-    );
+    if (state.readingMode === 'ten-min') {
+      const routeCapsule = buildReadingRouteCapsule(issue, isArchive);
+      if (routeCapsule) nodes.push(routeCapsule);
+    }
   }
+  const resumeCard = buildResumeCard(issue, isArchive);
+  if (resumeCard) nodes.push(resumeCard);
 
   // 0.9 杂志封面（仅在有已授权封面图或探索/往期模式下展示，避免首屏重复堆叠文字）
   if (coverMedia || isArchive || state.readingMode === 'explore') {
     nodes.push(buildIssueCover(issue, highlights, coverMedia));
   }
 
-  // 1. 今日精选（最多 3 条非 deep）
-  if (highlights.length > 0) {
+  // 1. 今日精选（十分钟模式下剔除已在阅读路线胶囊中展示的同一文章身份，避免重复主卡）
+  const isTenMinMode = !isArchive && state.readingMode === 'ten-min';
+  let displayHighlights = highlights;
+  let highlightsHeadingText = isArchive ? '往期精选' : buildEditionSectionHeading(highlights, issue, today, 'highlights');
+  let highlightsSequence = todayReadingSequence;
+  if (isTenMinMode) {
+    const activeRoute = computeStableReadingRoute(issue, {
+      deepDay: state.deepState === 'today' ? state.deepTodayDay : null,
+    });
+    const routeRegIds = new Set(
+      (activeRoute && Array.isArray(activeRoute.items) ? activeRoute.items : [])
+        .filter((it) => it && it.kind === 'article')
+        .map((it) => it.id)
+    );
+    if (routeRegIds.size > 0) {
+      displayHighlights = nonDeepArticles.filter((a) => a && !routeRegIds.has(a.id));
+      highlightsHeadingText = '路线外 · 全刊可读';
+      highlightsSequence = makeIssueSequence(issue, state.activeIssuePath, nonDeepArticles);
+    }
+  }
+  if (displayHighlights.length > 0) {
     nodes.push(
       el('section', { className: 'group-section', 'aria-labelledby': 'highlights-heading' }, [
         el('div', { className: 'group-header' }, [
-          el('h2', { id: 'highlights-heading', className: 'group-title', textContent: isArchive ? '往期精选' : buildEditionSectionHeading(highlights, issue, today, 'highlights') }),
-          el('span', { className: 'group-count', textContent: `${highlights.length}` }),
+          el('h2', { id: 'highlights-heading', className: 'group-title', textContent: highlightsHeadingText }),
+          el('span', { className: 'group-count', textContent: `${displayHighlights.length}` }),
         ]),
         el(
           'div',
           { className: 'inset-group' },
-          highlights.map((art, idx) => {
+          displayHighlights.map((art, idx) => {
             const read = isRead(issue, art.id);
             const meta = [categoryLabel(art.category), formatReadingTime(art.readingMinutes)]
               .filter(Boolean)
@@ -5771,7 +5830,7 @@ function renderTodayView(issue) {
                 });
               }
             }
-            const isLead = idx === 0;
+            const isLead = !isTenMinMode && idx === 0;
             const editionBadges = buildArticleEditionBadges(art, issue.date, today);
             return el('div', { className: `list-row is-numbered${isLead ? ' is-editorial-lead' : ' is-editorial-secondary'}` }, [
               el(
@@ -5781,7 +5840,7 @@ function renderTodayView(issue) {
                   className: `row-button is-top-align${read ? ' is-read' : ''}`,
                   onClick: () => openArticle(issue, art.id, {
                     resume: false,
-                    sequence: todayReadingSequence,
+                    sequence: highlightsSequence,
                   }),
                 },
                 [
@@ -5860,6 +5919,37 @@ function renderTodayView(issue) {
     );
   }
 
+  // 1.8 今日书荐入口（列表后、次要工具前，默认10分钟模式更易触达）
+  if (!isArchive) {
+    nodes.push(buildTodayBooksEntry());
+  }
+
+  // 1.9 本期常规进度、六栏覆盖、状态概览与全历史检索入口（与顶部路线胶囊分列口径）
+  nodes.push(buildTodayProgressCard(issue, isArchive));
+  if (covStrip) nodes.push(covStrip);
+  if (statusBar) nodes.push(statusBar);
+  if (!isArchive) {
+    nodes.push(buildRouteSummaryHint());
+    nodes.push(
+      el('div', { className: 'today-search-shortcut-row' }, [
+        el('button', {
+          type: 'button',
+          className: 'secondary-btn today-search-shortcut-btn',
+          textContent: '检索全历史（新闻 · 深读 · 背景 · 书架）',
+          onClick: () => {
+            navigateToTab('archives');
+            setTimeout(() => {
+              const input = typeof document !== 'undefined' && document.querySelector
+                ? document.querySelector('.history-search-input')
+                : null;
+              if (input && typeof input.focus === 'function') input.focus();
+            }, 50);
+          },
+        }),
+      ])
+    );
+  }
+
   // 2. 今日认知卡（避免与已显示的每日回顾重复堆叠）
   if (!reviewCard) {
     const cogCard = buildCognitionCard(issue, projection);
@@ -5916,10 +6006,6 @@ function renderTodayView(issue) {
         ]),
       ])
     );
-  }
-
-  if (!isArchive) {
-    nodes.push(buildTodayBooksEntry());
   }
 
   nodes.push(buildFooter(issue));
@@ -6778,9 +6864,143 @@ function buildDeepRelatedSection(day) {
   ]);
 }
 
+const archiveDateLoadState = new Map();
+
+function loadArchiveIssueForDate(entry, { force = false } = {}) {
+  if (!entry || !entry.path || !isAllowedDataPath(entry.path) || typeof fetch !== 'function') return;
+  const existing = archiveDateLoadState.get(entry.path);
+  if (!force && existing && (existing.state === 'loading' || existing.state === 'failed')) return;
+  archiveDateLoadState.set(entry.path, { state: 'loading', error: '' });
+  fetchDataResponseStrict(entry.path)
+    .then((res) => res.arrayBuffer())
+    .then(async (rawBytes) => {
+      const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBytes));
+      const issue = validateIssue(raw);
+      if (!archiveEntryMatchesIssue(entry, issue)) {
+        throw Error('归档期次与索引身份不匹配。');
+      }
+      if (raw.schemaVersion === 1 && raw.id === issue.id && raw.revision === issue.revision &&
+          await verifyPrivateTrial(issue, rawBytes)) {
+        verifiedPrivateTrials.add(issue);
+      }
+      const resolvedPath = isSameIssueAsCurrent(issue) ? CURRENT_DATA_PATH : entry.path;
+      state.issueCache.set(issue.id, { issue, path: resolvedPath });
+      archiveDateLoadState.delete(entry.path);
+      if (state.route.view === 'tab' && state.route.tab === 'archives' && state.route.archiveDate === entry.date) {
+        render(false);
+      }
+    })
+    .catch((err) => {
+      archiveDateLoadState.set(entry.path, {
+        state: 'failed',
+        error: err && err.message ? err.message : '网络或校验异常，请重试。',
+      });
+      if (state.route.view === 'tab' && state.route.tab === 'archives' && state.route.archiveDate === entry.date) {
+        render(false);
+      }
+    });
+}
+
 function renderArchivesView() {
   if (state.searchIndexState === 'idle' && typeof fetch === 'function') {
     ensureSearchCorpusLoaded();
+  }
+  const archiveDate = state.route && state.route.archiveDate;
+  if (archiveDate) {
+    const backBtn = el('button', {
+      type: 'button',
+      className: 'secondary-btn',
+      textContent: '← 返回往期列表',
+      onClick: () => navigateToTab('archives'),
+    });
+    const entry = Array.isArray(state.archives)
+      ? state.archives.find((e) => e && e.date === archiveDate && e.status === 'published')
+      : null;
+    if (!entry) {
+      if (state.archivesLoading) {
+        return [
+          buildLargeHeader(`往期 · ${formatDateLabel(archiveDate)}`, { eyebrow: '正在加载归档索引' }),
+          backBtn,
+          buildStateCard('正在读取往期目录…', '请稍候。'),
+        ];
+      }
+      if (state.archivesError) {
+        return [
+          buildLargeHeader(`往期 · ${formatDateLabel(archiveDate)}`, { eyebrow: '归档目录读取失败' }),
+          backBtn,
+          buildStateCard('暂时无法读取该期', state.archivesError, [
+            el('button', { type: 'button', className: 'primary-btn', textContent: '重试', onClick: () => loadArchives() }),
+          ], true),
+        ];
+      }
+      return [
+        buildLargeHeader(`往期 · ${formatDateLabel(archiveDate)}`, { eyebrow: '未找到对应刊期' }),
+        backBtn,
+        buildStateCard('未找到该日期的已发布刊期', `归档目录中未找到 ${archiveDate} 的公开刊期，不会以其他日期文章替代。`),
+      ];
+    }
+    let cached = null;
+    for (const c of state.issueCache.values()) {
+      if (c && c.issue && (c.path === entry.path || archiveEntryMatchesIssue(entry, c.issue))) {
+        cached = c;
+        break;
+      }
+    }
+    if (!cached || !cached.issue) {
+      const loadInfo = archiveDateLoadState.get(entry.path);
+      if (loadInfo && loadInfo.state === 'failed') {
+        return [
+          buildLargeHeader(`往期 · ${formatDateLabel(archiveDate)}`, { eyebrow: '暂不可用' }),
+          backBtn,
+          buildStateCard('无法读取该期内容', loadInfo.error || '可能尚未缓存或网络异常，请重试。', [
+            el('button', {
+              type: 'button',
+              className: 'primary-btn',
+              textContent: '重试',
+              onClick: () => {
+                loadArchiveIssueForDate(entry, { force: true });
+                render(false);
+              },
+            }),
+          ], true),
+        ];
+      }
+      if (!loadInfo && typeof fetch === 'function') {
+        loadArchiveIssueForDate(entry);
+      }
+      return [
+        buildLargeHeader(`往期 · ${formatDateLabel(archiveDate)}`, { eyebrow: '正在读取刊期' }),
+        backBtn,
+        buildStateCard('正在加载本期内容…', '仅从同源相对路径读取已发布归档。'),
+      ];
+    }
+    const iss = cached.issue;
+    const isCurrent = isSameIssueAsCurrent(iss);
+    const seq = makeIssueSequence(iss, cached.path, iss.articles);
+    return [
+      buildLargeHeader(`往期 · ${formatDateLabel(iss.date)}`, {
+        eyebrow: isCurrent ? '当前最新已发布刊期' : `历史归档 · 刊期 ${iss.date}`,
+        subtitle: `共 ${iss.articles.length} 篇已发布内容，阅读进度与今日独立记录。`,
+      }),
+      el('div', { className: 'saved-quick-nav' }, [backBtn]),
+      el('div', { className: 'inset-group' }, iss.articles.map((art) => {
+        const read = isRead(iss, art.id);
+        const meta = [categoryLabel(art.category), formatReadingTime(art.readingMinutes), read ? '已读' : ''].filter(Boolean).join(' · ');
+        return el('div', { className: 'list-row' }, [
+          el('button', {
+            type: 'button',
+            className: `row-button${read ? ' is-read' : ''}`,
+            onClick: () => openArticle(iss, art.id, { resume: false, sequence: seq }),
+          }, [
+            el('span', { className: 'row-main' }, [
+              el('span', { className: 'row-title', textContent: art.title }),
+              meta ? el('span', { className: 'row-meta', textContent: meta }) : null,
+            ]),
+            makeChevronIcon(),
+          ]),
+        ]);
+      })),
+    ];
   }
   const nodes = [
     buildLargeHeader('往期', {
@@ -8173,17 +8393,39 @@ function buildUpdateStatusSection(pageFooterText = '') {
 function renderSavedView() {
   if (state.savedItems.some((item) => item.kind === 'background')) loadBackgroundIfNeeded();
   if (state.wantReadBooks.length > 0) loadBooksIfNeeded();
+  const isSettingsSub = Boolean(state.route && state.route.settingsOpen);
+  if (isSettingsSub && typeof setTimeout === 'function') {
+    setTimeout(() => {
+      const target = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+        ? document.getElementById('settings-section')
+        : null;
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      }
+    }, 0);
+  }
   const nodes = [
-    buildLargeHeader('收藏与设置', {
-      subtitle: '新闻收藏、想读书单与阅读偏好均分别保存在本机，互不混计。',
+    buildLargeHeader(isSettingsSub ? '我的 · 设置' : '我的', {
+      subtitle: '收藏文章、想读书单、方法工具箱与偏好设置分别保存在本机，互不混计。',
     }),
     el('div', { className: 'saved-quick-nav' }, [
       el('button', {
         type: 'button',
-        className: 'secondary-btn saved-settings-jump',
-        textContent: '↓ 前往设置',
+        className: isSettingsSub ? 'secondary-btn saved-settings-jump' : 'primary-btn saved-settings-jump',
+        textContent: isSettingsSub ? '← 返回我的' : '设置',
         onClick: () => {
-          const target = typeof document.getElementById === 'function' ? document.getElementById('settings-section') : null;
+          if (isSettingsSub) {
+            state.route = { view: 'tab', tab: 'saved', issueId: null, articleId: null };
+            if (window.location.hash !== '#saved') window.location.hash = '#saved';
+            render(false);
+            return;
+          }
+          state.route = { view: 'tab', tab: 'saved', settingsOpen: true, issueId: null, articleId: null };
+          if (window.location.hash !== '#saved/settings') window.location.hash = '#saved/settings';
+          render(false);
+          const target = typeof document !== 'undefined' && typeof document.getElementById === 'function'
+            ? document.getElementById('settings-section')
+            : null;
           if (target && typeof target.scrollIntoView === 'function') {
             const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
@@ -8538,7 +8780,7 @@ function renderSavedView() {
 
   nodes.push(buildToolboxSection());
   nodes.push(buildLocalExportSection());
-  const pageFooterNode = el('p', { className: 'pref-reset-note', textContent: 'World Magazine · v1.2.0' });
+  const pageFooterNode = el('p', { className: 'pref-reset-note', textContent: 'World Magazine · v1.2.5' });
   nodes.push(buildUpdateStatusSection(pageFooterNode.textContent));
   nodes.push(pageFooterNode);
   return nodes;
@@ -9259,7 +9501,13 @@ function initEvents() {
   window.addEventListener('hashchange', () => {
     const parsed = parseHash();
     const previous = state.route;
-    if (previous.view === 'tab' && parsed.view === 'tab' && previous.tab !== parsed.tab) saveCurrentScroll();
+    const enteringArchiveDate = previous.view === 'tab' && parsed.view === 'tab'
+      && previous.tab === 'archives' && parsed.tab === 'archives'
+      && !previous.archiveDate && Boolean(parsed.archiveDate);
+    const leavingArchiveDate = previous.view === 'tab' && parsed.view === 'tab'
+      && previous.tab === 'archives' && parsed.tab === 'archives'
+      && Boolean(previous.archiveDate) && !parsed.archiveDate;
+    if (previous.view === 'tab' && parsed.view === 'tab' && (previous.tab !== parsed.tab || enteringArchiveDate)) saveCurrentScroll();
     else if (previous.view === 'article') {
       flushPendingArticleScroll({ useLastObserved: true });
       state.suppressArticleScrollCapture = true;
@@ -9295,7 +9543,9 @@ function initEvents() {
         loadBooksIfNeeded();
       }
       render(true);
-      if (previous.view === 'article' || previous.view === 'background' || previous.view === 'book' || previous.view === 'deep' || previous.tab !== parsed.tab) {
+      if (enteringArchiveDate && typeof window.scrollTo === 'function') {
+        window.scrollTo(0, 0);
+      } else if (previous.view === 'article' || previous.view === 'background' || previous.view === 'book' || previous.view === 'deep' || previous.tab !== parsed.tab || leavingArchiveDate) {
         restoreScrollForTab(parsed.tab);
       }
     } else if (parsed.view === 'deep') {

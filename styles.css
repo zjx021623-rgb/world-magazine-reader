@@ -2235,18 +2235,19 @@ button {
 
 .reading-mode-bar {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   padding: 3px;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   border-radius: 12px;
   background: var(--bg-subtle);
 }
 
 .reading-mode-btn {
   min-height: var(--tap-min);
+  padding: 0 4px;
   border-radius: 9px;
-  font-size: calc(14px * var(--fs-scale));
+  font-size: calc(13px * var(--fs-scale));
   font-weight: 600;
   color: var(--label-2);
   background: transparent;
@@ -3807,9 +3808,8 @@ input[type="search"] {
   min-width: 0;
   font-size: 14px;
   line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .route-item-min {
@@ -3991,6 +3991,51 @@ input[type="search"] {
   color: rgba(255, 255, 255, 0.7);
   font-size: 12px;
 }
+
+/* ── WM125-04: Compact above-the-fold status & secondary progress ── */
+.deep-lead-section.is-compact {
+  margin-bottom: 10px;
+}
+
+.deep-lead-card.is-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+}
+
+.deep-lead-compact-text {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--label-secondary, var(--muted));
+}
+
+.deep-lead-compact-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 4px 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.deep-progress-inline {
+  margin: 4px 0 12px;
+  padding: 0 4px;
+}
+
+.deep-progress-inline-text {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--label-secondary, var(--muted));
+}
+
 
 
 
